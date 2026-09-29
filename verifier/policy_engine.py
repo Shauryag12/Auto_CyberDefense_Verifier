@@ -16,6 +16,12 @@ class PolicyEngine:
             "escalate_on_partial_mitigation", True
         )
 
+        uncertainty = data.get("uncertainty", {})
+        self.known_edge_threshold = uncertainty.get("known_edge_threshold", 0.7)
+        self.coverage_threshold = uncertainty.get("coverage_threshold", 0.7)
+        self.confidence_threshold = uncertainty.get("confidence_threshold", 0.8)
+        self.evidence_budget = uncertainty.get("evidence_budget", 2)
+
     def check(self, action, disabled_services):
         """Return a list of human-readable policy violations (empty = OK)."""
         violations = []

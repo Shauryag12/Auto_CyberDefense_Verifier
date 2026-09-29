@@ -13,10 +13,11 @@ def test_isolate_removes_node_without_touching_original(environment):
 
 def test_block_connection_removes_only_that_edge(environment):
     graph = build_attack_graph(environment)
-    action = Action("BLOCK_CONNECTION", "web_server", source="employee_pc")
+    action = Action("BLOCK_CONNECTION", "web_server", source="jump_box")
     simulated = simulate_action(graph, action)
 
-    assert not simulated.has_edge("employee_pc", "web_server")
+    assert graph.has_edge("jump_box", "web_server")
+    assert not simulated.has_edge("jump_box", "web_server")
     assert simulated.has_edge("web_server", "app_server")
     assert set(simulated.nodes) == set(graph.nodes)
 

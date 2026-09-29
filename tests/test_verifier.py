@@ -1,3 +1,5 @@
+"""Tests for the deterministic verifier running on full ground truth (oracle)."""
+
 import json
 
 import pytest
@@ -11,9 +13,9 @@ with open(DATA_DIR / "test_cases.json") as f:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_expected_decisions(verifier, case):
+def test_oracle_decisions(verifier, case):
     result = verifier.verify(Action.from_dict(case["action"]))
-    assert result.decision == Decision(case["expected_decision"])
+    assert result.decision == Decision(case["expected"]["oracle"])
 
 
 def test_indirect_impact_is_detected(verifier):

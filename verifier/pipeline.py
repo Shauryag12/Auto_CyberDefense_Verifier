@@ -1,7 +1,13 @@
-"""The verification layer: one entry point, verify(action) -> VerificationResult.
+"""The deterministic verifier: verify(action) -> VerificationResult.
 
-This is the piece that sits between the autonomous agent and the
-infrastructure. The agent proposes an action; this decides whether it runs.
+It trusts whatever dependency graph it is given. Two ways we use it:
+
+  * Oracle: given the ground-truth graph, it tells us what REALLY happens.
+  * Naive baseline: given the partial observed graph, it behaves like a
+    verifier that assumes its map is complete (the thing we improve on).
+
+The uncertainty-aware verifier (verifier/uncertainity.py) also reuses
+analyze() to evaluate each impact tier.
 """
 
 from graphs.attack_graph import build_attack_graph
@@ -18,13 +24,20 @@ from verifier.simulator import simulate_action
 
 
 class Verifier:
-    def __init__(self, environment, policy):
+    def __init__(self, environment, policy, dependency_graph=None):
         self.environment = environment
         self.policy = policy
-        self.dependency_graph = build_dependency_graph(environment)
         self.attack_graph = build_attack_graph(environment)
+        self.dependency_graph = (
+            dependency_graph
+            if dependency_graph is not None
+            else build_dependency_graph(environment)
+        )
 
     def verify(self, action):
+        return self.analyze(action, self.dependency_graph)
+
+    def analyze(self, action, dependency_graph):
         env = self.environment
 
         # 1. Security effect: does it actually stop the attacker?
@@ -35,11 +48,11 @@ class Verifier:
         )
 
         # 2. Operational effect: what legitimate services break?
-        simulated_deps = simulate_action(self.dependency_graph, action)
-        disabled = get_disabled_services(self.dependency_graph, simulated_deps)
-        broken = get_broken_dependencies(self.dependency_graph, simulated_deps)
+        simulated_deps = simulate_action(dependency_graph, action)
+        disabled = get_disabled_services(dependency_graph, simulated_deps)
+        broken = get_broken_dependencies(dependency_graph, simulated_deps)
         affected = sorted(set(disabled) | set(broken))
-        critical = get_critical_services(self.dependency_graph, affected)
+        critical = get_critical_services(dependency_graph, affected)
 
         # 3. Policy + decision
         violations = self.policy.check(action, disabled)

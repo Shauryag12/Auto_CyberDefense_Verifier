@@ -6,6 +6,7 @@ class Decision(str, Enum):
     APPROVE = "APPROVE"    # safe to execute automatically
     ESCALATE = "ESCALATE"  # real trade-off, a human should decide
     REJECT = "REJECT"      # violates policy or does nothing useful
+    UNCERTAIN = "UNCERTAIN"  # not enough knowledge yet: gather evidence first
 
 
 @dataclass

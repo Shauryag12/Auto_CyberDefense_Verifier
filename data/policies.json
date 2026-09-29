@@ -5,5 +5,19 @@
 
   "max_critical_services_affected": 0,
 
-  "escalate_on_partial_mitigation": true
+  "escalate_on_partial_mitigation": true,
+
+  "uncertainty": {
+    "_known_edge_threshold_note": "Edges at or above this effective confidence count as KNOWN.",
+    "known_edge_threshold": 0.7,
+
+    "_coverage_threshold_note": "Hosts below this effective coverage may have dependents we cannot see; the worst case assumes one critical unseen dependent.",
+    "coverage_threshold": 0.7,
+
+    "_confidence_threshold_note": "If the tiers disagree and verification confidence is below this, the verdict is UNCERTAIN and the verifier gathers evidence.",
+    "confidence_threshold": 0.8,
+
+    "_evidence_budget_note": "Max number of hosts the verifier may re-scan per action before handing the decision to a human.",
+    "evidence_budget": 2
+  }
 }
