@@ -1,0 +1,9 @@
+{
+  "_note": "Hard rules the verifier enforces no matter what the security benefit is.",
+
+  "protected_hosts": ["database", "auth_server"],
+
+  "max_critical_services_affected": 0,
+
+  "escalate_on_partial_mitigation": true
+}

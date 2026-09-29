@@ -1,0 +1,30 @@
+{
+  "hosts": [
+    { "id": "customer_site", "type": "business_service", "criticality": "critical" },
+    { "id": "employee_pc",   "type": "workstation",      "criticality": "low" },
+    { "id": "web_server",    "type": "server",           "criticality": "medium" },
+    { "id": "app_server",    "type": "server",           "criticality": "high" },
+    { "id": "database",      "type": "database",         "criticality": "critical" },
+    { "id": "auth_server",   "type": "authentication",   "criticality": "critical" }
+  ],
+
+  "_dependencies_note": "Edge [A, B] means A depends on B (A sends requests to B).",
+  "dependencies": [
+    ["customer_site", "web_server"],
+    ["web_server", "app_server"],
+    ["app_server", "database"],
+    ["app_server", "auth_server"]
+  ],
+
+  "_attack_paths_note": "Edge [A, B] means an attacker on A can move laterally to B.",
+  "attack_paths": [
+    ["employee_pc", "web_server"],
+    ["web_server", "app_server"],
+    ["app_server", "database"],
+    ["employee_pc", "auth_server"],
+    ["auth_server", "database"]
+  ],
+
+  "attacker_start": "employee_pc",
+  "attack_target": "database"
+}

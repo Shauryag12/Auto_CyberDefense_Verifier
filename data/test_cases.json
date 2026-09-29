@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Isolate the compromised workstation",
+    "action": { "action_type": "ISOLATE_HOST", "target": "employee_pc" },
+    "expected_decision": "APPROVE"
+  },
+  {
+    "name": "Isolate the app server",
+    "action": { "action_type": "ISOLATE_HOST", "target": "app_server" },
+    "expected_decision": "ESCALATE"
+  },
+  {
+    "name": "Isolate the database",
+    "action": { "action_type": "ISOLATE_HOST", "target": "database" },
+    "expected_decision": "REJECT"
+  },
+  {
+    "name": "Block workstation -> web server",
+    "action": { "action_type": "BLOCK_CONNECTION", "source": "employee_pc", "target": "web_server" },
+    "expected_decision": "ESCALATE"
+  },
+  {
+    "name": "Block web server -> app server",
+    "action": { "action_type": "BLOCK_CONNECTION", "source": "web_server", "target": "app_server" },
+    "expected_decision": "ESCALATE"
+  },
+  {
+    "name": "Block a connection that does not exist",
+    "action": { "action_type": "BLOCK_CONNECTION", "source": "customer_site", "target": "database" },
+    "expected_decision": "REJECT"
+  }
+]
