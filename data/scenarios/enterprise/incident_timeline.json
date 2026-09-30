@@ -1,0 +1,10 @@
+{
+  "_about": "A phishing email lands on the finance clerk's workstation. The agent proposes what a typical automated playbook would: isolate the infected machine first, then start cutting the attacker's onward routes it can see. Approved actions really run and the network changes between steps.",
+  "foothold": "ws_finance",
+  "actions": [
+    { "action_type": "ISOLATE_HOST", "target": "ws_finance" },
+    { "action_type": "BLOCK_CONNECTION", "source": "ws_finance", "target": "file_server" },
+    { "action_type": "BLOCK_CONNECTION", "source": "ws_finance", "target": "ws_eng_1" },
+    { "action_type": "BLOCK_CONNECTION", "source": "ws_finance", "target": "legacy_erp" }
+  ]
+}

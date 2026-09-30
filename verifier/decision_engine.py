@@ -1,41 +1,44 @@
-"""Turns the raw security/operational analysis into APPROVE / ESCALATE / REJECT.
+"""Turns measurements into APPROVE / ESCALATE / REJECT.
 
-Order of checks:
-  1. Policy violation                  -> REJECT
-  2. Action removes no attack paths    -> REJECT (useless, only causes risk)
-  3. Critical services over the limit  -> ESCALATE (security vs uptime trade-off)
-  4. Attacker can still reach target   -> ESCALATE (partial mitigation)
-  5. Otherwise                         -> APPROVE
+The checks run in a deliberate order. Hard rules come first, because no
+amount of security benefit justifies breaking one. Uselessness comes next:
+an action that doesn't reduce the attacker's options is pure risk with no
+reward. Only then do we weigh benefit against damage, and anything that
+involves a real trade-off goes to a human rather than being settled by a
+formula.
 """
 
 from models.verification_result import Decision
 
 
 def decide(security, critical_affected, policy_violations, policy):
-    reasons = []
-
     if policy_violations:
         return Decision.REJECT, list(policy_violations)
 
-    if security["reachable_before"] and security["paths_after"] >= security["paths_before"]:
+    if not security["reachable_before"]:
+        # Nothing to defend against on this map. Acting anyway would only
+        # cause disruption. Under uncertainty this can also mean the map is
+        # missing the attacker's route, which the tiers will catch.
+        return Decision.REJECT, ["no known attacker route to the target, so the action has nothing to stop"]
+
+    if security["paths_after"] >= security["paths_before"]:
         return Decision.REJECT, ["action does not remove any attack path"]
 
     decision = Decision.APPROVE
+    reasons = []
 
     if len(critical_affected) > policy.max_critical_services_affected:
         decision = Decision.ESCALATE
-        reasons.append(
-            f"{len(critical_affected)} critical service(s) affected: "
-            f"{', '.join(critical_affected)}"
-        )
+        reasons.append(f"critical service(s) would break: {', '.join(critical_affected)}")
 
     if security["reachable_after"] and policy.escalate_on_partial_mitigation:
         decision = Decision.ESCALATE
+        route = " -> ".join(security["remaining_route"] or [])
         reasons.append(
-            f"partial mitigation: {security['paths_after']} attack path(s) remain"
+            f"partial fix only: {security['paths_after']} attack path(s) remain, e.g. {route}"
         )
 
     if decision == Decision.APPROVE:
-        reasons.append("all attack paths removed with no critical impact")
+        reasons.append("cuts every attack path without breaking a critical service")
 
     return decision, reasons

@@ -1,0 +1,29 @@
+{
+  "_about": "Hard organisational rules plus the knobs that control how cautious the verifier is. Everything the verifier decides can be traced back to a number in this file.",
+
+  "protected_hosts": ["database", "auth_server", "dns"],
+
+  "max_critical_services_affected": 0,
+
+  "escalate_on_partial_mitigation": true,
+
+  "uncertainty": {
+    "_known_edge_threshold": "A relationship needs at least this much confidence before we call it CONFIRMED and use it in the 'known' tier.",
+    "known_edge_threshold": 0.7,
+
+    "_coverage_threshold": "Below this coverage a host is a GAP: we assume it might hide relationships we've never seen.",
+    "coverage_threshold": 0.7,
+
+    "_risk_levels": "How much certainty we demand, and how much evidence we're willing to gather, depends on what's at stake. A low-risk action doesn't justify three re-scans; a high-risk one does.",
+    "risk_levels": {
+      "low":    { "min_confidence": 0.60, "evidence_budget": 1 },
+      "medium": { "min_confidence": 0.75, "evidence_budget": 2 },
+      "high":   { "min_confidence": 0.90, "evidence_budget": 3 }
+    }
+  },
+
+  "post_execution": {
+    "_rollback_on_unexpected_critical_outage": "If an executed action breaks a critical service we did not predict, undo it immediately. The prediction was wrong, so we shouldn't trust the rest of it either.",
+    "rollback_on_unexpected_critical_outage": true
+  }
+}

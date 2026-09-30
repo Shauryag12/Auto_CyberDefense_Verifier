@@ -1,86 +1,104 @@
-"""Graph checks the verifier runs on the before/after graphs.
+"""The measurements the verifier takes on before/after graphs.
 
-Dependency graph convention: edge A -> B means "A depends on B".
-So if B goes down, A (and anything that depends on A) is affected.
-That is why impact flows *upstream*: we look at what each service could
-reach before the action and what it can still reach after.
+Two questions, answered deterministically so the same map and the same action
+always give the same answer (the property Voscus is built around, and the
+reason no LLM sits in this path):
+
+  1. Operational impact: which legitimate services stop working?
+  2. Security effect: can the attacker still reach the target, and by how many routes?
 """
 
 import networkx as nx
 
 
 # ---------------------------------------------------------------------------
-# Operational impact (dependency graph)
+# Operational impact
 # ---------------------------------------------------------------------------
 
-def get_disabled_services(original_graph, simulated_graph):
-    """Hosts that are completely gone after the action (e.g. isolated)."""
-    return sorted(set(original_graph.nodes) - set(simulated_graph.nodes))
+def get_disabled_services(before, after):
+    """Hosts the action takes offline directly (it isolated them)."""
+    return sorted(set(before.nodes) - set(after.nodes))
 
 
-def get_broken_dependencies(original_graph, simulated_graph):
-    """For every surviving service, which dependencies can it no longer reach?
+def get_broken_services(before, after):
+    """Services that were up before, are still present, but can't function now.
 
-    Returns {service: [lost dependency, ...]}. This catches indirect impact:
-    customer_site -> web_server -> app_server means isolating app_server
-    breaks customer_site even though they are not directly connected.
+    Returns {service: [what it lost]} rather than just names, because a claim
+    like "customer_site will break" is only useful if you can see the chain
+    of reasoning behind it and challenge it.
     """
+    up_before = before.available_services()
+    up_after = after.available_services()
+
     broken = {}
-
-    for node in simulated_graph.nodes:
-        reachable_before = nx.descendants(original_graph, node)
-        reachable_after = nx.descendants(simulated_graph, node)
-        lost = reachable_before - reachable_after
-
-        if lost:
-            broken[node] = sorted(lost)
-
+    for service in sorted((up_before - up_after) & set(after.nodes)):
+        reasons = [r.describe() for r in after.failed_requirements(service, up_after)]
+        broken[service] = reasons or ["an upstream dependency"]
     return broken
 
 
-def get_affected_services(original_graph, simulated_graph):
-    """Every service that is either offline or has lost a dependency."""
-    disabled = get_disabled_services(original_graph, simulated_graph)
-    broken = get_broken_dependencies(original_graph, simulated_graph)
-    return sorted(set(disabled) | set(broken))
-
-
-def get_critical_services(graph, services, levels=("critical",)):
-    """Filter a list of services down to the ones at the given criticality."""
-    return [
-        service for service in services
-        if graph.nodes[service].get("criticality") in levels
-    ]
+def get_critical_services(graph_before, services):
+    return [s for s in services if graph_before.criticality(s) == "critical"]
 
 
 # ---------------------------------------------------------------------------
-# Security effect (attack graph)
+# Security effect
 # ---------------------------------------------------------------------------
 
-def count_attack_paths(graph, start, target):
-    """Number of distinct simple attack paths from start to target.
+PATH_COUNT_CAP = 10_000
 
-    Fine for small lab graphs. all_simple_paths grows exponentially, so for
-    large graphs we'll switch to a bounded count (cutoff=) later.
+
+def count_attack_paths(graph, start, target, cap=PATH_COUNT_CAP):
+    """Distinct routes from start to target, capped.
+
+    The number of simple paths grows exponentially with network size, so we
+    stop counting at `cap`. The cap only matters on large generated
+    networks, and past that point "thousands of routes" is the useful fact
+    anyway.
     """
     if start not in graph or target not in graph:
         return 0
-    return sum(1 for _ in nx.all_simple_paths(graph, start, target))
+    count = 0
+    for _ in nx.all_simple_paths(graph, start, target):
+        count += 1
+        if count >= cap:
+            break
+    return count
 
 
-def get_security_effect(original_graph, simulated_graph, start, target):
-    paths_before = count_attack_paths(original_graph, start, target)
-    paths_after = count_attack_paths(simulated_graph, start, target)
+def count_independent_routes(graph, start, target):
+    """How many routes exist that share no link at all (a max-flow computation).
 
-    if paths_before == 0:
-        pct_removed = 0.0
-    else:
-        pct_removed = 100.0 * (paths_before - paths_after) / paths_before
+    This is the more meaningful security number. Ten paths that all squeeze
+    through one server can be stopped with one action; three routes with
+    nothing in common need three. It's also cheap on large graphs, unlike
+    path counting.
+    """
+    if start not in graph or target not in graph or start == target:
+        return 0
+    if not nx.has_path(graph, start, target):
+        return 0
+    return nx.edge_connectivity(graph, start, target)
+
+
+def get_security_effect(before, after, start, target):
+    paths_before = count_attack_paths(before, start, target)
+    paths_after = count_attack_paths(after, start, target)
+    pct = 0.0 if paths_before == 0 else 100.0 * (paths_before - paths_after) / paths_before
+
+    remaining_route = None
+    if paths_after:
+        # Show one surviving route, so a partial fix comes with a concrete
+        # explanation of what the attacker can still do.
+        remaining_route = nx.shortest_path(after, start, target)
 
     return {
         "reachable_before": paths_before > 0,
         "reachable_after": paths_after > 0,
         "paths_before": paths_before,
         "paths_after": paths_after,
-        "pct_paths_removed": round(pct_removed, 1),
+        "routes_before": count_independent_routes(before, start, target),
+        "routes_after": count_independent_routes(after, start, target),
+        "pct_paths_removed": round(pct, 1),
+        "remaining_route": remaining_route,
     }

@@ -1,0 +1,45 @@
+{
+  "_about": "GROUND TRUTH. This is how the network really behaves. The verifier never gets to read this file; it only sees verifier_view.json. We keep the truth around for two reasons: to score every verifier against reality, and to answer 'probes' (a re-scan of one host reveals the truth about that host and nothing else).",
+
+  "hosts": [
+    { "id": "customer_site",  "type": "business_service", "criticality": "critical" },
+    { "id": "payroll_export", "type": "business_service", "criticality": "critical" },
+    { "id": "employee_pc",    "type": "workstation",      "criticality": "low" },
+    { "id": "jump_box",       "type": "server",           "criticality": "low" },
+    { "id": "web_server",     "type": "server",           "criticality": "medium" },
+    { "id": "app_server_1",   "type": "server",           "criticality": "high" },
+    { "id": "app_server_2",   "type": "server",           "criticality": "high" },
+    { "id": "database",       "type": "database",         "criticality": "critical" },
+    { "id": "auth_server",    "type": "authentication",   "criticality": "critical" },
+    { "id": "dns",            "type": "infrastructure",   "criticality": "critical" }
+  ],
+
+  "_dependencies_about": "Each entry is one thing a service needs to stay up. ['a', 'b'] means a cannot work without b. {'service': a, 'needs_one_of': [b, c]} means a is fine as long as at least ONE of b or c is up; that's how load-balanced or replicated backends behave. A service with several entries needs ALL of them satisfied.",
+  "dependencies": [
+    ["customer_site", "web_server"],
+    { "service": "web_server", "needs_one_of": ["app_server_1", "app_server_2"] },
+    ["web_server", "dns"],
+    ["app_server_1", "database"],
+    ["app_server_1", "auth_server"],
+    ["app_server_2", "database"],
+    ["app_server_2", "auth_server"],
+    ["payroll_export", "database"],
+    { "service": "payroll_export", "needs_one_of": ["employee_pc"], "note": "Monthly export runs from the finance workstation. It fires once a month, so traffic-based discovery almost never sees it." }
+  ],
+
+  "_attack_about": "Each edge is a way an attacker standing on 'from' can get onto 'to'.",
+  "attack_paths": [
+    { "from": "employee_pc",  "to": "jump_box",     "technique": "RDP with reused credentials" },
+    { "from": "jump_box",     "to": "web_server",   "technique": "SSH admin key" },
+    { "from": "web_server",   "to": "app_server_1", "technique": "internal API exploit" },
+    { "from": "web_server",   "to": "app_server_2", "technique": "internal API exploit" },
+    { "from": "web_server",   "to": "auth_server",  "technique": "service account token" },
+    { "from": "app_server_1", "to": "database",     "technique": "DB credentials in config" },
+    { "from": "app_server_2", "to": "database",     "technique": "DB credentials in config" },
+    { "from": "auth_server",  "to": "database",     "technique": "admin credentials" },
+    { "from": "jump_box",     "to": "database",     "technique": "legacy direct DB admin access (undocumented)" }
+  ],
+
+  "attacker_start": "employee_pc",
+  "attack_target": "database"
+}

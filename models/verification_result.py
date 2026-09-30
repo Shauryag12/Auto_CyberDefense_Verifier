@@ -3,14 +3,21 @@ from enum import Enum
 
 
 class Decision(str, Enum):
-    APPROVE = "APPROVE"    # safe to execute automatically
-    ESCALATE = "ESCALATE"  # real trade-off, a human should decide
-    REJECT = "REJECT"      # violates policy or does nothing useful
-    UNCERTAIN = "UNCERTAIN"  # not enough knowledge yet: gather evidence first
+    APPROVE = "APPROVE"      # safe and effective: let it run automatically
+    ESCALATE = "ESCALATE"    # a real trade-off or unresolved doubt: a human decides
+    REJECT = "REJECT"        # breaks a rule, or does nothing useful
+    UNCERTAIN = "UNCERTAIN"  # not a final answer: "I need more evidence first"
 
 
 @dataclass
 class VerificationResult:
+    """Everything the deterministic check concluded about one action on one map.
+
+    It records the numbers behind the decision, not just the decision, so a
+    reviewer can check the reasoning and so the post-execution stage has a
+    concrete prediction to compare against reality.
+    """
+
     action: str
 
     # Security effect
@@ -18,11 +25,14 @@ class VerificationResult:
     reachable_after: bool
     paths_before: int
     paths_after: int
+    routes_before: int
+    routes_after: int
     pct_paths_removed: float
+    remaining_route: list
 
-    # Operational effect
+    # Operational impact
     disabled_services: list
-    broken_dependencies: dict
+    broken_services: dict
     affected_services: list
     critical_services_affected: list
 
@@ -39,31 +49,18 @@ class VerificationResult:
     def summary(self):
         lines = [
             f"Action: {self.action}",
-            "",
-            "SECURITY EFFECT",
-            f"  Attacker reaches target before: {self.reachable_before}",
-            f"  Attacker reaches target after:  {self.reachable_after}",
-            f"  Attack paths: {self.paths_before} -> {self.paths_after}"
-            f" ({self.pct_paths_removed}% removed)",
-            "",
-            "OPERATIONAL EFFECT",
-            f"  Disabled: {', '.join(self.disabled_services) or 'none'}",
+            "  Security: attacker reaches target "
+            f"{'YES' if self.reachable_before else 'no'} -> {'YES' if self.reachable_after else 'no'}; "
+            f"paths {self.paths_before} -> {self.paths_after} ({self.pct_paths_removed}% removed); "
+            f"independent routes {self.routes_before} -> {self.routes_after}",
+            f"  Taken offline: {', '.join(self.disabled_services) or 'nothing'}",
         ]
-
-        if self.broken_dependencies:
-            lines.append("  Lost dependencies:")
-            for service, lost in self.broken_dependencies.items():
-                lines.append(f"    {service} can no longer reach {', '.join(lost)}")
+        if self.broken_services:
+            for service, lost in self.broken_services.items():
+                lines.append(f"  Breaks: {service} (lost {'; '.join(lost)})")
         else:
-            lines.append("  Lost dependencies: none")
-
-        lines.append(
-            "  Critical services affected: "
-            f"{', '.join(self.critical_services_affected) or 'none'}"
-        )
-
-        lines += ["", f"DECISION: {self.decision.value}"]
+            lines.append("  Breaks: nothing else")
+        lines.append(f"  DECISION: {self.decision.value}")
         for reason in self.reasons:
-            lines.append(f"  - {reason}")
-
+            lines.append(f"    - {reason}")
         return "\n".join(lines)

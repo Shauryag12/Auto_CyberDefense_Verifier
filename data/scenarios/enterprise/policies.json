@@ -1,0 +1,20 @@
+{
+  "_about": "Northwind's hard rules. Identity, naming and secrets infrastructure is protected because taking any of it offline stops the whole company, however good the security reason.",
+
+  "protected_hosts": ["db_orders_primary", "db_users", "dc_1", "dc_2", "dns_1", "dns_2", "idp_sso", "vault", "payment_link"],
+
+  "max_critical_services_affected": 0,
+  "escalate_on_partial_mitigation": true,
+
+  "uncertainty": {
+    "known_edge_threshold": 0.7,
+    "coverage_threshold": 0.7,
+    "risk_levels": {
+      "low":    { "min_confidence": 0.60, "evidence_budget": 2 },
+      "medium": { "min_confidence": 0.75, "evidence_budget": 3 },
+      "high":   { "min_confidence": 0.90, "evidence_budget": 4 }
+    }
+  },
+
+  "post_execution": { "rollback_on_unexpected_critical_outage": true }
+}

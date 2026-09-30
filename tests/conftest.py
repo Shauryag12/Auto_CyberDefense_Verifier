@@ -6,36 +6,27 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from graphs.dependency_graph import build_dependency_graph  # noqa: E402
-from models.environment import Environment  # noqa: E402
-from models.knowledge import KnowledgeView  # noqa: E402
-from verifier.pipeline import Verifier  # noqa: E402
-from verifier.policy_engine import PolicyEngine  # noqa: E402
+from main import fresh_view, load  # noqa: E402
 
-DATA_DIR = ROOT / "data"
+DATA_DIR = ROOT / "data" / "scenarios" / "demo"
 
 
 @pytest.fixture
-def environment():
-    return Environment(DATA_DIR / "environment.json")
+def env_policy():
+    return load("demo")
 
 
 @pytest.fixture
-def policy():
-    return PolicyEngine(DATA_DIR / "policies.json")
+def environment(env_policy):
+    return env_policy[0]
 
 
 @pytest.fixture
-def verifier(environment, policy):
-    """Oracle: full ground-truth knowledge."""
-    return Verifier(environment, policy)
+def policy(env_policy):
+    return env_policy[1]
 
 
 @pytest.fixture
 def view(environment):
-    return KnowledgeView.from_file(environment, DATA_DIR / "verifier_view.json")
-
-
-@pytest.fixture
-def true_deps(environment):
-    return build_dependency_graph(environment)
+    # A fresh map for every test, so one test's re-scans can't leak into another.
+    return fresh_view(environment)

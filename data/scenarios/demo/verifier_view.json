@@ -1,0 +1,81 @@
+{
+  "_about": "What the verifier actually KNOWS. Every relationship here is a claim backed by one or more observations, and each observation came from a specific source at a specific time. Nothing is taken as fact just because it is written down. Compare with environment.json: two real relationships are missing (payroll_export needs employee_pc, and jump_box can reach the database directly), and one real dependency is contradicted by the flow logs.",
+
+  "half_life_days": 30,
+
+  "_sources_about": "How much we trust each kind of evidence when it is fresh. Direct telemetry (flow logs, EDR) beats documentation (CMDB, config files), because documentation describes what someone intended and telemetry describes what actually happened.",
+  "sources": {
+    "active_probe":   0.99,
+    "flow_logs":      0.95,
+    "edr":            0.90,
+    "identity_graph": 0.90,
+    "service_map":    0.90,
+    "vuln_scanner":   0.85,
+    "cmdb":           0.60,
+    "config_file":    0.50
+  },
+
+  "_hosts_about": "coverage = fraction of this host's activity our monitoring can actually see. A low number means relationships could exist here that we have never observed. Hosts not listed are assumed fully covered and scanned today.",
+  "hosts": {
+    "customer_site":  { "coverage": 0.95, "last_scanned_days": 1 },
+    "payroll_export": { "coverage": 0.90, "last_scanned_days": 2 },
+    "employee_pc":    { "coverage": 0.40, "last_scanned_days": 45 },
+    "jump_box":       { "coverage": 0.30, "last_scanned_days": 60 },
+    "web_server":     { "coverage": 0.95, "last_scanned_days": 1 },
+    "app_server_1":   { "coverage": 0.90, "last_scanned_days": 2 },
+    "app_server_2":   { "coverage": 0.90, "last_scanned_days": 2 },
+    "database":       { "coverage": 0.95, "last_scanned_days": 1 },
+    "auth_server":    { "coverage": 0.90, "last_scanned_days": 2 },
+    "dns":            { "coverage": 0.95, "last_scanned_days": 1 }
+  },
+
+  "_dependencies_about": "observed=false means the source looked and saw nothing, which is evidence AGAINST the relationship. That's how conflicts show up.",
+  "dependencies": [
+    { "service": "customer_site", "needs": ["web_server"],
+      "evidence": [ { "source": "service_map", "last_seen_days": 1 } ] },
+
+    { "service": "web_server", "needs_one_of": ["app_server_1", "app_server_2"],
+      "evidence": [ { "source": "service_map", "last_seen_days": 1 } ] },
+
+    { "service": "web_server", "needs": ["dns"],
+      "evidence": [ { "source": "flow_logs", "last_seen_days": 1 } ] },
+
+    { "service": "app_server_1", "needs": ["database"],
+      "evidence": [ { "source": "flow_logs", "last_seen_days": 2 } ] },
+
+    { "service": "app_server_1", "needs": ["auth_server"],
+      "evidence": [ { "source": "flow_logs", "last_seen_days": 2 } ] },
+
+    { "service": "app_server_2", "needs": ["database"],
+      "evidence": [ { "source": "flow_logs", "last_seen_days": 2 } ] },
+
+    { "service": "app_server_2", "needs": ["auth_server"],
+      "note": "The CMDB says yes, but a week of flow logs saw no traffic. In reality app_server_2 caches its auth tokens, so it only calls auth_server when they expire.",
+      "evidence": [
+        { "source": "cmdb",      "last_seen_days": 5 },
+        { "source": "flow_logs", "last_seen_days": 7, "observed": false }
+      ] },
+
+    { "service": "payroll_export", "needs": ["database"],
+      "evidence": [ { "source": "flow_logs", "last_seen_days": 3 } ] }
+  ],
+
+  "attack_paths": [
+    { "from": "employee_pc",  "to": "jump_box",     "technique": "RDP with reused credentials",
+      "evidence": [ { "source": "edr", "last_seen_days": 5 } ] },
+    { "from": "jump_box",     "to": "web_server",   "technique": "SSH admin key",
+      "evidence": [ { "source": "vuln_scanner", "last_seen_days": 2 } ] },
+    { "from": "web_server",   "to": "app_server_1", "technique": "internal API exploit",
+      "evidence": [ { "source": "vuln_scanner", "last_seen_days": 2 } ] },
+    { "from": "web_server",   "to": "app_server_2", "technique": "internal API exploit",
+      "evidence": [ { "source": "vuln_scanner", "last_seen_days": 2 } ] },
+    { "from": "web_server",   "to": "auth_server",  "technique": "service account token",
+      "evidence": [ { "source": "identity_graph", "last_seen_days": 3 } ] },
+    { "from": "app_server_1", "to": "database",     "technique": "DB credentials in config",
+      "evidence": [ { "source": "vuln_scanner", "last_seen_days": 2 } ] },
+    { "from": "app_server_2", "to": "database",     "technique": "DB credentials in config",
+      "evidence": [ { "source": "vuln_scanner", "last_seen_days": 2 } ] },
+    { "from": "auth_server",  "to": "database",     "technique": "admin credentials",
+      "evidence": [ { "source": "identity_graph", "last_seen_days": 3 } ] }
+  ]
+}

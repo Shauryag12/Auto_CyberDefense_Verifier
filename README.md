@@ -2,106 +2,185 @@
 
 An **uncertainty-aware verification layer** for autonomous cyber defense.
 
-An autonomous security agent proposes a response (isolate a host, block a
-connection). Before anything executes, this layer checks:
+An autonomous security agent proposes a response: isolate a host, block a
+connection. Before anything touches the network, this layer decides whether
+the action is **effective** (does it actually stop the attacker?), **safe**
+(what legitimate services break?) and **allowed** (does it break a hard
+rule?). It does all of this while being honest about something every
+existing system ignores: **its own map of the network is incomplete, stale
+and sometimes contradictory.**
 
-1. **Security effect.** Does the action actually cut the attacker off? It counts attack paths before and after.
-2. **Operational impact.** Which legitimate services break, including indirect, multi-hop dependencies?
-3. **Policy.** Does the action touch protected assets?
-4. **Uncertainty.** How much should we trust the answer, given that our map of the network is incomplete and partly stale?
+## Why this exists
 
-The fourth question is the research focus. Most pre-execution verifiers
-assume their dependency map is complete. Real maps are not: dependencies go
-undocumented and observations age. A verifier that trusts an incomplete map
-will confidently approve actions that break things.
+Existing systems each solve part of the problem:
 
-## How the uncertainty-aware verifier works
+| System | What we borrow | What it assumes |
+|---|---|---|
+| CIPHER-A | Counterfactual "what if" before acting | An LLM can predict consequences from a small slice of the graph |
+| Stream Security | Simulation against a live model; checking afterwards | The live model is accurate |
+| Voscus | Deterministic, policy-as-code, no LLM in the decision | Its blast-radius map is complete |
+| Databricks Unity Gateway | A mandatory gateway between agent and tools | Being *permitted* to act is the same as being *safe* to act |
+| D3 Morpheus | Grading evidence as CONFIRMED / INFERRED / GAP | Used for investigation, not for approving actions |
+| Dai et al. 2026 (safe remediation) | Waiting for evidence when uncertain | IT ops, not security; the uncertainty is in its predictor, not its map |
 
-For each proposed action it evaluates three **impact tiers**:
+None of them ask the question this project is built around: **does what I
+don't know about the network change the answer for this action?**
 
-| Tier | Assumes |
-|---|---|
-| **Known** | Only dependencies we're confident about (effective confidence ≥ threshold) |
-| **Possible** | Every dependency we've ever observed, however stale |
-| **Worst case** | Poorly monitored hosts in the blast radius also have a critical dependent we've never seen |
-
-Edge confidence decays with age (a configurable half-life), and each host
-carries a monitoring-coverage score.
-
-- **All tiers agree:** uncertainty doesn't change the answer, so the verifier returns it.
-- **Tiers disagree:** it computes a **verification confidence** score (worst host coverage in the impact region × certainty of the edges touching it).
-  - **High confidence:** it trusts the observed map.
-  - **Low confidence:** the verdict is **UNCERTAIN**. The verifier gathers evidence by re-scanning the least-certain host, updates its map and re-evaluates.
-  - **Evidence budget exhausted:** a human decides (**ESCALATE**).
-
-## Example result
-
-`data/environment.json` is the ground truth. `data/verifier_view.json` is what
-monitoring has observed: it is missing an undocumented `payroll_export -> employee_pc`
-dependency and has poor coverage of two hosts.
+## How it works
 
 ```
-Action                          Oracle    Naive             Cautious            Aware (ours)
-ISOLATE_HOST employee_pc        ESCALATE  APPROVE (UNSAFE)  ESCALATE (ok)       ESCALATE (ok)
-ISOLATE_HOST jump_box           APPROVE   APPROVE (ok)      ESCALATE (needless) APPROVE (ok)
-...
-                                          Naive   Cautious   Aware (ours)
-Unsafe approvals                          1       0          0
-Needless escalations                      0       1          0
+Agent proposes action
+        │
+        ▼
+┌─ Runtime gateway ─────────────────────────── (verifier/gateway.py)
+│   the only way an action reaches the network
+│        │
+│        ▼
+│   Knowledge model: claims + evidence ────── (models/knowledge.py)
+│     every relationship has sources, age, confidence;
+│     conflicts and blind spots (GAPs) are tracked explicitly
+│        │
+│        ▼
+│   Uncertainty-aware verifier ───────────── (verifier/uncertainity.py)
+│     evaluates the action on 3 maps:
+│       KNOWN      only strong, fresh evidence
+│       POSSIBLE   everything ever reported
+│       WORST      + blind spots may hide critical dependents / attack routes
+│     each evaluated by the deterministic verifier (verifier/pipeline.py):
+│       security effect (paths, independent routes)  ─ graph_verifier.py
+│       service impact (with redundancy)             ─ dependency_graph.py
+│       hard rules                                   ─ policy_engine.py
+│        │
+│        ├─ tiers agree ────────────────► decide (unknowns don't matter)
+│        ├─ disagree, confidence ≥ what this risk level needs ► decide
+│        ├─ disagree, confidence too low ► re-scan the most uncertain host, repeat
+│        └─ evidence budget spent ──────► ESCALATE to a human
+│        │
+│        ▼ (if APPROVED)
+│   Execute ──► observe ──► compare with prediction ── (verifier/post_execution.py)
+│        │           unexpected critical outage? ► ROLL BACK
+│        ▼
+│   Repair the map from the discrepancy (targeted re-scans)
+└──────────────────────────────────────────────────────────
 ```
 
-- **Oracle:** full ground truth. It shows what really happens.
-- **Naive:** trusts the partial map as if it were complete. It approves isolating `employee_pc` and silently breaks payroll.
-- **Cautious:** has the uncertainty tiers but never gathers evidence. It is safe but escalates everything it can't see clearly.
-- **Aware:** re-scans only when uncertainty would change the decision. It is both safe and not over-cautious.
+## Results
+
+Two scenarios live in `data/scenarios/`.
+
+### Enterprise: a 40-host production-style network
+
+A fictional online retailer with a redundant web tier behind two load
+balancers, microservices behind an API gateway, Active Directory, redundant
+DNS, SSO, a secrets vault, CI/CD, an old ERP system, backups, month-end
+payroll, and staff workstations.
+
+**Nobody hand-picks the blind spots.** `tools/build_view.py` builds the
+verifier's map by applying the known limitations of each monitoring tool to
+the real network:
+- Flow logs miss jobs that run less often than the log history.
+- APM sees load-balancer pools; raw flows don't.
+- The CMDB is stale and still lists retired integrations.
+- Identity graphs only see AD-joined hosts.
+- Only an endpoint agent sees secrets stored on disk.
+
+Out of that come 4 hidden attack routes, 1 undocumented dependency,
+2 stale false dependencies and a documented-but-unseen monthly job.
+
+**Nobody hand-picks the test actions either.** For each of 6 attacker
+footholds, the actions an agent would plausibly propose are generated from
+what it can *see*: isolate the foothold, or block or isolate each observed
+next hop. That comes to 54 actions in total.
+
+|                        | Naive | Cautious | Aware (ours) |
+|------------------------|:-----:|:--------:|:------------:|
+| Correct decisions (54) | 50    | 51       | **54**       |
+| Unsafe approvals       | 3     | 0        | **0**        |
+| Needless escalations   | 1     | 3        | **0**        |
+| Targeted re-scans used | 0     | 0        | 22           |
+
+In a full incident (phished finance workstation, 4 proposed actions), the
+naive verifier approves isolating the workstation and breaks month-end
+payroll, which forces a rollback. The aware verifier finds the payroll
+dependency *and* an undocumented ERP-to-database route with 3 re-scans
+before acting.
+
+### Demo: 10 hosts, hand-built
+
+Useful for explaining the idea step by step (`--scenario demo`). Naive
+makes 2 unsafe approvals, cautious makes 1 needless escalation, and ours
+makes 0 of each.
+
+### What these results do and don't show
+
+In the enterprise scenario, blind spots and poorly monitored hosts line up,
+because both come from the same monitoring profile. That's realistic, but
+it's also the case this verifier is designed for. The harder case is a
+relationship hidden on a host we *believe* is well monitored. That still
+needs testing, and it's the first thing the experiment stage will measure.
 
 ## Run it
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-python main.py             # reasoning trace + comparison table
-python main.py --verbose   # also full oracle report per action
-python -m pytest           # 49 tests
+python main.py                       # enterprise scenario, both parts
+python main.py --scenario demo       # the small explainer network
+python main.py --part a --all        # every generated action, not just disagreements
+python main.py --verbose             # reasoning trace for each shown action
+python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
+python -m pytest                     # 81 tests
 ```
 
-## Project layout
+## Layout
 
 ```
-data/
-  environment.json      ground truth network (hosts, dependencies, attack paths)
-  verifier_view.json    partial, stale observed view the verifier works from
-  policies.json         protected hosts, thresholds, evidence budget
-  test_cases.json       candidate actions + expected decision per verifier
+data/scenarios/<name>/
+  environment.json       ground truth (never shown to the verifier)
+  observability.json     (enterprise) which monitoring covers which host
+  verifier_view.json     observed map: claims, sources, ages, coverage
+  policies.json          hard rules, risk levels, evidence budgets, rollback
+  test_cases.json        (demo) hand-written actions + expected verdicts
+  footholds.json         (enterprise) footholds to generate actions from
+  incident_timeline.json Part B action sequence
+tools/
+  build_view.py          simulates monitoring tools to build the observed map
 models/
-  environment.py        loads + validates ground truth
-  knowledge.py          KnowledgeView: confidence decay, tier graphs, probe()
-  action.py             ISOLATE_HOST, BLOCK_CONNECTION
-  verification_result.py
-graphs/                 build dependency + attack graphs (NetworkX)
+  environment.py         ground truth + needs / needs_one_of requirements
+  knowledge.py           claims, evidence fusion, conflicts, GAPs, re-scans
+  action.py, verification_result.py
+graphs/
+  dependency_graph.py    ServiceGraph: availability with redundancy
+  attack_graph.py
 verifier/
-  simulator.py          apply an action to a copy of a graph
-  graph_verifier.py     reachability-based impact + attack-path metrics
-  policy_engine.py      hard rules
-  decision_engine.py    APPROVE / ESCALATE / REJECT
-  pipeline.py           deterministic Verifier (oracle + naive baseline)
-  uncertainity.py       UncertaintyAwareVerifier (the contribution)
-tests/
+  simulator.py           counterfactual copy + apply action
+  graph_verifier.py      impact, attack paths, independent routes
+  policy_engine.py       rules and thresholds
+  decision_engine.py     APPROVE / ESCALATE / REJECT
+  pipeline.py            deterministic verifier; oracle + naive baselines
+  uncertainity.py        uncertainty-aware verifier (the contribution)
+  executor.py            carries actions out (simulated; Docker lab later)
+  post_execution.py      prediction vs reality, learning
+  gateway.py             runtime interceptor + audit log
+tests/                   81 tests
 ```
 
-## Current assumptions / limitations
+## Honest limitations
 
-- The host inventory is complete; only dependencies are uncertain.
-- The attack graph is treated as fully known.
-- Re-scans are simulated by reading ground truth for one host.
-- `all_simple_paths` is exponential, which is fine for lab-sized graphs.
+- Re-scans are simulated by reading the truth for one host. Real re-scans cost time and can miss things.
+- The host inventory is complete. Unknown *hosts*, as opposed to unknown relationships, aren't modelled yet.
+- The confidence score is a reasoned design, not yet calibrated against outcomes.
+- Two networks and 61 actions are a strong demonstration, not statistics. The experiment stage adds many generated networks.
 
 ## Roadmap
 
-- [x] Deterministic verifier: indirect impact, attack-path metrics, policy, decisions
-- [x] Uncertainty-aware verifier: impact tiers, confidence, evidence gathering
-- [ ] Experiment: sweep map completeness 100% → 50% on generated networks; compare unsafe approvals and needless escalations
-- [ ] Post-execution feedback: compare predicted vs. actual impact and update the map
-- [ ] Uncertain attack edges; LLM agent proposing actions
+- [x] Deterministic verifier: impact, attack paths, policy
+- [x] Uncertainty tiers, confidence, targeted evidence gathering
+- [x] Redundancy, evidence sources, conflicts, CONFIRMED / INFERRED / GAP
+- [x] Uncertain attack edges, risk-adaptive thresholds
+- [x] Gateway, execution, post-execution verification, rollback, map repair
+- [x] Production-style scenario with a monitoring-simulated map and generated actions
+- [ ] Experiment: many generated networks, blind spots on well-monitored hosts, map degradation that mimics reality, hundreds of runs, calibration, charts
+- [ ] Docker lab: real services, real traffic → auto-built map, real execution
+- [ ] Port-level actions, MulVAL-style attack-graph import

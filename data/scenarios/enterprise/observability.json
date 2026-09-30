@@ -1,0 +1,66 @@
+{
+  "_about": "What monitoring Northwind actually has deployed. The organisation knows this about itself, so the verifier is allowed to know it too. tools/build_view.py combines it with the ground truth to work out what each tool would realistically have recorded.",
+
+  "_host_fields": "coverage = share of the host's traffic that reaches our logs. history_days = how far back its telemetry goes (a monthly job is invisible if you only keep 14 days). last_scanned_days = age of the newest scan. edr = endpoint agent installed (sees secrets stored on disk). apm = application performance monitoring (knows service-to-service calls, including load-balancer pools).",
+
+  "sources": {
+    "active_probe":    0.99,
+    "service_map":     0.92,
+    "flow_logs":       0.90,
+    "edr":             0.90,
+    "identity_graph":  0.88,
+    "vuln_scanner":    0.85,
+    "security_review": 0.75,
+    "cmdb":            0.60
+  },
+
+  "rare_cycle_days": 30,
+  "half_life_days": 30,
+
+  "hosts": {
+    "storefront":        { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true },
+    "checkout":          { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true },
+    "payroll_export":    { "coverage": 0.60, "history_days": 14, "last_scanned_days": 3 },
+    "reporting_job":     { "coverage": 0.80, "history_days": 30, "last_scanned_days": 2 },
+    "hr_sync":           { "coverage": 0.40, "history_days": 30, "last_scanned_days": 5 },
+    "remote_workforce":  { "coverage": 0.90, "history_days": 90, "last_scanned_days": 1 },
+
+    "lb_1":              { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true },
+    "lb_2":              { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true },
+    "web_1":             { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "web_2":             { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "web_3":             { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "api_gateway":       { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "svc_catalog":       { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "svc_orders":        { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "svc_payments":      { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "svc_users":         { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "cache_redis":       { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "apm": true },
+    "mq_kafka":          { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "apm": true },
+    "db_orders_primary": { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "db_orders_replica": { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "apm": true, "edr": true },
+    "db_users":          { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+    "payment_link":      { "coverage": 0.90, "history_days": 90, "last_scanned_days": 1, "apm": true },
+
+    "dc_1":              { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "edr": true },
+    "dc_2":              { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "edr": true },
+    "dns_1":             { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2 },
+    "dns_2":             { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2 },
+    "idp_sso":           { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true },
+    "vault":             { "coverage": 0.95, "history_days": 90, "last_scanned_days": 1, "apm": true, "edr": true },
+
+    "git_server":        { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "edr": true },
+    "ci_runner":         { "coverage": 0.60, "history_days": 14, "last_scanned_days": 10 },
+    "bastion":           { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "edr": true },
+    "vpn_gateway":       { "coverage": 0.90, "history_days": 90, "last_scanned_days": 3 },
+    "file_server":       { "coverage": 0.70, "history_days": 30, "last_scanned_days": 7 },
+    "backup_server":     { "coverage": 0.90, "history_days": 90, "last_scanned_days": 2, "edr": true },
+    "legacy_erp":        { "coverage": 0.30, "history_days": 7,  "last_scanned_days": 120 },
+    "mail_relay":        { "coverage": 0.80, "history_days": 30, "last_scanned_days": 5 },
+
+    "ws_finance":        { "coverage": 0.90, "history_days": 14, "last_scanned_days": 1, "edr": true },
+    "ws_eng_1":          { "coverage": 0.90, "history_days": 30, "last_scanned_days": 1, "edr": true },
+    "ws_eng_2":          { "coverage": 0.30, "history_days": 7,  "last_scanned_days": 40 },
+    "ws_hr":             { "coverage": 0.50, "history_days": 14, "last_scanned_days": 9 }
+  }
+}

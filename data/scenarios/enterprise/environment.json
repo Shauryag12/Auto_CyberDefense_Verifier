@@ -1,0 +1,668 @@
+{
+  "_about": "GROUND TRUTH for a fictional mid-size online retailer ('Northwind Retail'). Modelled on a typical production estate: a redundant customer-facing web tier, microservices behind an API gateway, Active Directory, redundant DNS, SSO, a secrets vault, CI/CD, an old ERP system nobody wants to touch, backups, and staff workstations. The verifier never reads this file. Its map is built by tools/build_view.py, which simulates what real monitoring would have captured.",
+  "_host_fields": "ad_joined = managed by Active Directory, so identity-graph tools (BloodHound-style) can see credential relationships to and from it.",
+  "hosts": [
+    {
+      "id": "storefront",
+      "type": "business_service",
+      "criticality": "critical"
+    },
+    {
+      "id": "checkout",
+      "type": "business_service",
+      "criticality": "critical"
+    },
+    {
+      "id": "payroll_export",
+      "type": "business_service",
+      "criticality": "critical"
+    },
+    {
+      "id": "reporting_job",
+      "type": "business_service",
+      "criticality": "high"
+    },
+    {
+      "id": "hr_sync",
+      "type": "business_service",
+      "criticality": "high"
+    },
+    {
+      "id": "remote_workforce",
+      "type": "business_service",
+      "criticality": "high"
+    },
+    {
+      "id": "lb_1",
+      "type": "load_balancer",
+      "criticality": "high"
+    },
+    {
+      "id": "lb_2",
+      "type": "load_balancer",
+      "criticality": "high"
+    },
+    {
+      "id": "web_1",
+      "type": "web_server",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "web_2",
+      "type": "web_server",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "web_3",
+      "type": "web_server",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "api_gateway",
+      "type": "gateway",
+      "criticality": "high"
+    },
+    {
+      "id": "svc_catalog",
+      "type": "microservice",
+      "criticality": "high"
+    },
+    {
+      "id": "svc_orders",
+      "type": "microservice",
+      "criticality": "high"
+    },
+    {
+      "id": "svc_payments",
+      "type": "microservice",
+      "criticality": "high"
+    },
+    {
+      "id": "svc_users",
+      "type": "microservice",
+      "criticality": "high"
+    },
+    {
+      "id": "cache_redis",
+      "type": "cache",
+      "criticality": "high"
+    },
+    {
+      "id": "mq_kafka",
+      "type": "message_queue",
+      "criticality": "high"
+    },
+    {
+      "id": "db_orders_primary",
+      "type": "database",
+      "criticality": "critical",
+      "ad_joined": true
+    },
+    {
+      "id": "db_orders_replica",
+      "type": "database",
+      "criticality": "high",
+      "ad_joined": true
+    },
+    {
+      "id": "db_users",
+      "type": "database",
+      "criticality": "critical"
+    },
+    {
+      "id": "payment_link",
+      "type": "external_api",
+      "criticality": "critical"
+    },
+    {
+      "id": "dc_1",
+      "type": "domain_controller",
+      "criticality": "critical",
+      "ad_joined": true
+    },
+    {
+      "id": "dc_2",
+      "type": "domain_controller",
+      "criticality": "critical",
+      "ad_joined": true
+    },
+    {
+      "id": "dns_1",
+      "type": "dns",
+      "criticality": "critical"
+    },
+    {
+      "id": "dns_2",
+      "type": "dns",
+      "criticality": "critical"
+    },
+    {
+      "id": "idp_sso",
+      "type": "identity",
+      "criticality": "critical"
+    },
+    {
+      "id": "vault",
+      "type": "secrets",
+      "criticality": "critical"
+    },
+    {
+      "id": "git_server",
+      "type": "devops",
+      "criticality": "high",
+      "ad_joined": true
+    },
+    {
+      "id": "ci_runner",
+      "type": "devops",
+      "criticality": "high"
+    },
+    {
+      "id": "bastion",
+      "type": "server",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "vpn_gateway",
+      "type": "network",
+      "criticality": "high"
+    },
+    {
+      "id": "file_server",
+      "type": "server",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "backup_server",
+      "type": "server",
+      "criticality": "high",
+      "ad_joined": true
+    },
+    {
+      "id": "legacy_erp",
+      "type": "server",
+      "criticality": "high",
+      "ad_joined": true
+    },
+    {
+      "id": "mail_relay",
+      "type": "server",
+      "criticality": "medium"
+    },
+    {
+      "id": "ws_finance",
+      "type": "workstation",
+      "criticality": "medium",
+      "ad_joined": true
+    },
+    {
+      "id": "ws_eng_1",
+      "type": "workstation",
+      "criticality": "low",
+      "ad_joined": true
+    },
+    {
+      "id": "ws_eng_2",
+      "type": "workstation",
+      "criticality": "low"
+    },
+    {
+      "id": "ws_hr",
+      "type": "workstation",
+      "criticality": "low",
+      "ad_joined": true
+    }
+  ],
+  "_dependency_fields": "frequency = how often the service actually uses this dependency (continuous, daily, weekly, monthly). This is what decides whether traffic-based discovery can see it. documented = whether anyone put it in the CMDB; documented_days_ago = when.",
+  "dependencies": [
+    {
+      "service": "storefront",
+      "needs_one_of": [
+        "lb_1",
+        "lb_2"
+      ]
+    },
+    {
+      "service": "storefront",
+      "needs_one_of": [
+        "dns_1",
+        "dns_2"
+      ]
+    },
+    {
+      "service": "lb_1",
+      "needs_one_of": [
+        "web_1",
+        "web_2",
+        "web_3"
+      ]
+    },
+    {
+      "service": "lb_2",
+      "needs_one_of": [
+        "web_1",
+        "web_2",
+        "web_3"
+      ]
+    },
+    {
+      "service": "web_1",
+      "needs": [
+        "api_gateway"
+      ]
+    },
+    {
+      "service": "web_2",
+      "needs": [
+        "api_gateway"
+      ]
+    },
+    {
+      "service": "web_3",
+      "needs": [
+        "api_gateway"
+      ]
+    },
+    {
+      "service": "api_gateway",
+      "needs": [
+        "svc_catalog"
+      ]
+    },
+    {
+      "service": "api_gateway",
+      "needs": [
+        "svc_orders"
+      ]
+    },
+    {
+      "service": "api_gateway",
+      "needs": [
+        "svc_users"
+      ]
+    },
+    {
+      "service": "api_gateway",
+      "needs": [
+        "idp_sso"
+      ]
+    },
+    {
+      "service": "api_gateway",
+      "needs_one_of": [
+        "dns_1",
+        "dns_2"
+      ]
+    },
+    {
+      "service": "checkout",
+      "needs": [
+        "storefront"
+      ]
+    },
+    {
+      "service": "checkout",
+      "needs": [
+        "svc_payments"
+      ]
+    },
+    {
+      "service": "checkout",
+      "needs": [
+        "svc_orders"
+      ]
+    },
+    {
+      "service": "svc_catalog",
+      "needs": [
+        "cache_redis"
+      ]
+    },
+    {
+      "service": "svc_catalog",
+      "needs_one_of": [
+        "db_orders_primary",
+        "db_orders_replica"
+      ]
+    },
+    {
+      "service": "svc_orders",
+      "needs": [
+        "db_orders_primary"
+      ]
+    },
+    {
+      "service": "svc_orders",
+      "needs": [
+        "mq_kafka"
+      ]
+    },
+    {
+      "service": "svc_payments",
+      "needs": [
+        "payment_link"
+      ]
+    },
+    {
+      "service": "svc_payments",
+      "needs": [
+        "vault"
+      ]
+    },
+    {
+      "service": "svc_payments",
+      "needs": [
+        "mq_kafka"
+      ]
+    },
+    {
+      "service": "svc_users",
+      "needs": [
+        "db_users"
+      ]
+    },
+    {
+      "service": "svc_users",
+      "needs": [
+        "idp_sso"
+      ]
+    },
+    {
+      "service": "idp_sso",
+      "needs_one_of": [
+        "dc_1",
+        "dc_2"
+      ]
+    },
+    {
+      "service": "vault",
+      "needs_one_of": [
+        "dns_1",
+        "dns_2"
+      ]
+    },
+    {
+      "service": "vpn_gateway",
+      "needs": [
+        "idp_sso"
+      ]
+    },
+    {
+      "service": "remote_workforce",
+      "needs": [
+        "vpn_gateway"
+      ]
+    },
+    {
+      "service": "remote_workforce",
+      "needs": [
+        "idp_sso"
+      ]
+    },
+    {
+      "service": "file_server",
+      "needs_one_of": [
+        "dc_1",
+        "dc_2"
+      ]
+    },
+    {
+      "service": "mail_relay",
+      "needs_one_of": [
+        "dns_1",
+        "dns_2"
+      ]
+    },
+    {
+      "service": "legacy_erp",
+      "needs_one_of": [
+        "dc_1",
+        "dc_2"
+      ]
+    },
+    {
+      "service": "ci_runner",
+      "needs": [
+        "git_server"
+      ],
+      "frequency": "daily"
+    },
+    {
+      "service": "ci_runner",
+      "needs": [
+        "vault"
+      ],
+      "frequency": "daily"
+    },
+    {
+      "service": "backup_server",
+      "needs": [
+        "db_orders_replica"
+      ],
+      "frequency": "daily"
+    },
+    {
+      "service": "backup_server",
+      "needs": [
+        "file_server"
+      ],
+      "frequency": "daily"
+    },
+    {
+      "service": "reporting_job",
+      "needs": [
+        "db_orders_replica"
+      ],
+      "frequency": "daily"
+    },
+    {
+      "service": "reporting_job",
+      "needs": [
+        "legacy_erp"
+      ],
+      "frequency": "weekly"
+    },
+    {
+      "service": "legacy_erp",
+      "needs": [
+        "file_server"
+      ],
+      "frequency": "weekly"
+    },
+    {
+      "service": "hr_sync",
+      "needs": [
+        "idp_sso"
+      ],
+      "frequency": "weekly"
+    },
+    {
+      "service": "hr_sync",
+      "needs": [
+        "ws_hr"
+      ],
+      "frequency": "weekly",
+      "documented": false,
+      "note": "HR exports a spreadsheet from their PC every Friday for the HR SaaS sync. Nobody told IT."
+    },
+    {
+      "service": "payroll_export",
+      "needs": [
+        "legacy_erp"
+      ],
+      "frequency": "monthly"
+    },
+    {
+      "service": "payroll_export",
+      "needs": [
+        "mail_relay"
+      ],
+      "frequency": "monthly"
+    },
+    {
+      "service": "payroll_export",
+      "needs": [
+        "ws_finance"
+      ],
+      "frequency": "monthly",
+      "documented": false,
+      "note": "The month-end payroll file is generated by a scheduled task on the finance clerk's workstation."
+    }
+  ],
+  "_retired_about": "Dependencies that USED to exist. The CMDB was never updated, so they still show up there, which is how stale documentation creates false alarms.",
+  "retired_dependencies": [
+    {
+      "service": "storefront",
+      "needs": [
+        "legacy_erp"
+      ],
+      "documented_days_ago": 400,
+      "note": "Old stock-level integration, replaced by svc_catalog two years ago."
+    },
+    {
+      "service": "svc_users",
+      "needs": [
+        "dc_1"
+      ],
+      "documented_days_ago": 250,
+      "note": "Direct LDAP lookups, replaced by SSO."
+    }
+  ],
+  "_attack_kinds": "Abstract attacker movement: 'from' can reach 'to'. kind only decides which monitoring tool could ever observe the relationship: exploit (vulnerability scanner), credential (identity graph, AD-joined hosts only), local_secret (endpoint agent on the source host), pipeline (manual security review), undocumented (no tool; found only by re-scanning the host).",
+  "attack_paths": [
+    {
+      "from": "ws_finance",
+      "to": "file_server",
+      "kind": "credential"
+    },
+    {
+      "from": "ws_finance",
+      "to": "legacy_erp",
+      "kind": "credential"
+    },
+    {
+      "from": "ws_finance",
+      "to": "ws_eng_1",
+      "kind": "credential"
+    },
+    {
+      "from": "legacy_erp",
+      "to": "db_orders_primary",
+      "kind": "undocumented"
+    },
+    {
+      "from": "file_server",
+      "to": "backup_server",
+      "kind": "credential"
+    },
+    {
+      "from": "file_server",
+      "to": "dc_1",
+      "kind": "local_secret"
+    },
+    {
+      "from": "backup_server",
+      "to": "db_orders_primary",
+      "kind": "local_secret"
+    },
+    {
+      "from": "dc_1",
+      "to": "db_orders_primary",
+      "kind": "credential"
+    },
+    {
+      "from": "ws_eng_1",
+      "to": "git_server",
+      "kind": "credential"
+    },
+    {
+      "from": "ws_eng_1",
+      "to": "bastion",
+      "kind": "local_secret"
+    },
+    {
+      "from": "ws_eng_2",
+      "to": "git_server",
+      "kind": "local_secret"
+    },
+    {
+      "from": "ws_hr",
+      "to": "file_server",
+      "kind": "credential"
+    },
+    {
+      "from": "git_server",
+      "to": "ci_runner",
+      "kind": "pipeline",
+      "documented_days_ago": 60
+    },
+    {
+      "from": "ci_runner",
+      "to": "vault",
+      "kind": "local_secret"
+    },
+    {
+      "from": "vault",
+      "to": "db_orders_primary",
+      "kind": "pipeline",
+      "documented_days_ago": 30
+    },
+    {
+      "from": "bastion",
+      "to": "web_1",
+      "kind": "credential"
+    },
+    {
+      "from": "bastion",
+      "to": "web_2",
+      "kind": "credential"
+    },
+    {
+      "from": "bastion",
+      "to": "web_3",
+      "kind": "credential"
+    },
+    {
+      "from": "web_1",
+      "to": "api_gateway",
+      "kind": "exploit"
+    },
+    {
+      "from": "web_2",
+      "to": "api_gateway",
+      "kind": "exploit"
+    },
+    {
+      "from": "web_3",
+      "to": "api_gateway",
+      "kind": "exploit"
+    },
+    {
+      "from": "api_gateway",
+      "to": "svc_orders",
+      "kind": "exploit"
+    },
+    {
+      "from": "svc_orders",
+      "to": "db_orders_primary",
+      "kind": "local_secret"
+    },
+    {
+      "from": "vpn_gateway",
+      "to": "bastion",
+      "kind": "exploit"
+    },
+    {
+      "from": "vpn_gateway",
+      "to": "file_server",
+      "kind": "exploit"
+    }
+  ],
+  "attacker_start": "ws_finance",
+  "attack_target": "db_orders_primary"
+}

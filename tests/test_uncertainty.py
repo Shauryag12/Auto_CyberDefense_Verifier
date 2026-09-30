@@ -1,96 +1,74 @@
-"""Tests for the partial knowledge view and the uncertainty-aware verifier."""
+"""The uncertainty-aware verifier and the baselines it is compared against."""
 
 import json
 
 import pytest
 
-from main import build_verifiers
+from main import build_verifiers, fresh_view
 from models.action import Action
 from models.verification_result import Decision
 from tests.conftest import DATA_DIR
+from verifier.uncertainity import UncertaintyAwareVerifier
 
 with open(DATA_DIR / "test_cases.json") as f:
     CASES = json.load(f)
 
 
-# ---------------------------------------------------------------------------
-# KnowledgeView
-# ---------------------------------------------------------------------------
-
-def test_view_is_missing_the_undocumented_edge(view):
-    assert ("payroll_export", "employee_pc") not in view.edges
-
-
-def test_confidence_decays_with_age(view):
-    fresh = view.edge_confidence(("app_server", "database"))      # 2 days old
-    stale = view.edge_confidence(("app_server", "auth_server"))   # 60 days old
-    assert fresh > 0.8
-    assert stale == pytest.approx(0.9 * 0.25)  # two half-lives
-
-
-def test_known_graph_drops_stale_edges(view, policy):
-    known = view.known_graph(policy.known_edge_threshold)
-    possible = view.possible_graph()
-    assert not known.has_edge("app_server", "auth_server")
-    assert possible.has_edge("app_server", "auth_server")
-
-
-def test_probe_reveals_hidden_edge_and_does_not_mutate_original(view, true_deps):
-    working = view.copy()
-    added, removed = working.probe("employee_pc", true_deps)
-
-    assert ("payroll_export", "employee_pc") in added
-    assert removed == []
-    assert working.host_coverage("employee_pc") == 1.0
-    assert ("payroll_export", "employee_pc") not in view.edges  # original untouched
-
-
-def test_probe_removes_edges_that_no_longer_exist(view, true_deps):
-    working = view.copy()
-    working.edges[("web_server", "database")] = {"confidence": 0.5, "last_seen_days": 90}
-    _, removed = working.probe("web_server", true_deps)
-    assert ("web_server", "database") in removed
-
-
-# ---------------------------------------------------------------------------
-# Verifier comparison (naive / cautious / aware) against expected outcomes
-# ---------------------------------------------------------------------------
-
-@pytest.fixture(scope="module")
-def verifiers():
-    return build_verifiers()
-
-
 @pytest.mark.parametrize("name", ["naive", "cautious", "aware"])
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_expected_decisions(verifiers, case, name):
-    result = verifiers[name].verify(Action.from_dict(case["action"]))
+def test_expected_decisions(environment, policy, case, name):
+    verifier = build_verifiers(environment, policy)[name]
+    result = verifier.verify(Action.from_dict(case["action"]))
     assert result.decision == Decision(case["expected"][name])
 
 
-def test_aware_never_approves_something_oracle_would_not(verifiers):
+def test_aware_never_approves_what_reality_would_not(environment, policy):
+    # The core safety property: with an incomplete map, it still never green-lights harm.
     for case in CASES:
+        v = build_verifiers(environment, policy)
         action = Action.from_dict(case["action"])
-        truth = verifiers["oracle"].verify(action).decision
-        verdict = verifiers["aware"].verify(action).decision
-        if verdict == Decision.APPROVE:
-            assert truth == Decision.APPROVE, case["name"]
+        if v["aware"].verify(action).decision == Decision.APPROVE:
+            assert v["oracle"].verify(action).decision == Decision.APPROVE, case["name"]
 
 
-def test_uncertain_round_triggers_rescan_of_low_coverage_host(verifiers):
-    result = verifiers["aware"].verify(Action("ISOLATE_HOST", "employee_pc"))
+def aware(environment, policy, **kw):
+    return UncertaintyAwareVerifier(environment, policy, fresh_view(environment), environment, **kw)
 
+
+def test_hidden_dependency_found_by_rescan(environment, policy):
+    result = aware(environment, policy).verify(Action("ISOLATE_HOST", "employee_pc"))
     assert result.rounds[0]["status"].startswith("UNCERTAIN")
     assert result.probes[0]["host"] == "employee_pc"
-    assert result.confidence > 0.8
+    assert "payroll_export needs employee_pc" in result.probes[0]["found"]
 
 
-def test_stable_decision_needs_no_rescan(verifiers):
-    result = verifiers["aware"].verify(Action("ISOLATE_HOST", "app_server"))
-    assert result.probes == []
+def test_hidden_attack_route_found_by_rescan(environment, policy):
+    result = aware(environment, policy).verify(Action("BLOCK_CONNECTION", "web_server", source="jump_box"))
+    assert "attacker jump_box -> database" in result.probes[0]["found"]
+    assert result.decision == Decision.ESCALATE
 
 
-def test_cautious_never_rescans(verifiers):
-    for case in CASES:
-        result = verifiers["cautious"].verify(Action.from_dict(case["action"]))
-        assert result.probes == []
+def test_stable_decisions_skip_rescanning(environment, policy):
+    # All tiers agree, so the unknowns can't change the answer and no re-scan is spent.
+    for target in ("app_server_1", "web_server", "database"):
+        assert aware(environment, policy).verify(Action("ISOLATE_HOST", target)).probes == []
+
+
+def test_risk_level_scales_with_stakes(environment, policy):
+    v = aware(environment, policy)
+    assert v.verify(Action("BLOCK_CONNECTION", "web_server", source="jump_box")).risk == "low"
+    assert v.verify(Action("ISOLATE_HOST", "jump_box")).risk == "medium"
+    assert v.verify(Action("ISOLATE_HOST", "web_server")).risk == "high"
+
+
+def test_evidence_budget_is_respected(environment, policy):
+    # With a budget of 1, isolating the jump box (which needs 2 re-scans) can't be resolved.
+    result = aware(environment, policy, evidence_budget=1).verify(Action("ISOLATE_HOST", "jump_box"))
+    assert len(result.probes) == 1
+    assert result.decision == Decision.ESCALATE
+
+
+def test_evidence_report_surfaces_conflicts_and_gaps(environment, policy):
+    result = aware(environment, policy).verify(Action("ISOLATE_HOST", "app_server_1"))
+    labels = {label for label, _ in result.evidence}
+    assert {"CONFLICT", "GAP"} <= labels

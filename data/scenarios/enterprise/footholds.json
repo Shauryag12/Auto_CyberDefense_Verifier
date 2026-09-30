@@ -1,0 +1,15 @@
+{
+  "_about": "Instead of hand-picking test actions, we generate them. For each place an attacker might realistically have landed, we take the actions an autonomous agent would plausibly propose, based on what it can SEE (the observed map, not the truth): isolate the foothold, and for every observed next hop, block that connection or isolate that host. Every verifier is then scored on every one of those actions.",
+
+  "footholds": ["ws_finance", "ws_eng_1", "ws_eng_2", "ws_hr", "web_2", "vpn_gateway"],
+
+  "_extra_about": "Actions an agent might propose regardless of foothold: taking a shared server offline or hitting identity infrastructure. Included to test the policy and impact checks at scale.",
+  "extra_actions": [
+    { "action_type": "ISOLATE_HOST", "target": "file_server" },
+    { "action_type": "ISOLATE_HOST", "target": "bastion" },
+    { "action_type": "ISOLATE_HOST", "target": "legacy_erp" },
+    { "action_type": "ISOLATE_HOST", "target": "dc_1" },
+    { "action_type": "ISOLATE_HOST", "target": "web_1" },
+    { "action_type": "ISOLATE_HOST", "target": "lb_1" }
+  ]
+}
