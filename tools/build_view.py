@@ -48,6 +48,19 @@ def build(scenario_dir):
     truth = json.loads((scenario_dir / "environment.json").read_text())
     obs = json.loads((scenario_dir / "observability.json").read_text())
 
+    view = build_from_dicts(truth, obs)
+    out = scenario_dir / "verifier_view.json"
+    out.write_text(json.dumps(view, indent=1) + "\n")
+    return truth, view
+
+
+def build_from_dicts(truth, obs):
+    """The core of build(), working on in-memory dicts instead of files.
+
+    Pulled out so the experiment can generate hundreds of networks without
+    touching disk, while the single-scenario build() and everything it feeds
+    stay exactly as they were.
+    """
     mon = obs["hosts"]
     ad = {h["id"]: h.get("ad_joined", False) for h in truth["hosts"]}
 
@@ -147,9 +160,7 @@ def build(scenario_dir):
         "dependencies": dependencies,
         "attack_paths": attack_paths,
     }
-    out = scenario_dir / "verifier_view.json"
-    out.write_text(json.dumps(view, indent=1) + "\n")
-    return truth, view
+    return view
 
 
 def report(truth, view):
