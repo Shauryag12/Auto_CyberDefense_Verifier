@@ -116,8 +116,9 @@ makes 0 of each.
 In the enterprise scenario, blind spots and poorly monitored hosts line up,
 because both come from the same monitoring profile. That's realistic, but
 it's also the case this verifier is designed for. The harder case is a
-relationship hidden on a host we *believe* is well monitored. That still
-needs testing, and it's the first thing the experiment stage will measure.
+relationship hidden on a host we *believe* is well monitored. The
+experiment (`experiment/README.md`) tests exactly that, on six kinds of
+network, and the current design includes three fixes for it.
 
 ## Run it
 
@@ -130,7 +131,9 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 81 tests
+python -m pytest                     # 106 tests
+python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
+python -m experiment.plot            # charts + results table
 ```
 
 ## Layout
@@ -163,15 +166,20 @@ verifier/
   executor.py            carries actions out (simulated; Docker lab later)
   post_execution.py      prediction vs reality, learning
   gateway.py             runtime interceptor + audit log
-tests/                   81 tests
+experiment/
+  networks.py            six realistic network types (enterprise, small office, cloud,
+                         hospital, university, manufacturing)
+  run_experiment.py      sweeps, ablation, calibration
+  plot.py                charts + results table
+tests/                   106 tests
 ```
 
 ## Honest limitations
 
 - Re-scans are simulated by reading the truth for one host. Real re-scans cost time and can miss things.
 - The host inventory is complete. Unknown *hosts*, as opposed to unknown relationships, aren't modelled yet.
-- The confidence score is a reasoned design, not yet calibrated against outcomes.
-- Two networks and 61 actions are a strong demonstration, not statistics. The experiment stage adds many generated networks.
+- The confidence score is not calibrated: when it decides, it's much more often right than it claims (see experiment/README.md).
+- The experiment's networks are generated from six hand-designed templates, not taken from real organisations.
 
 ## Roadmap
 
@@ -181,6 +189,8 @@ tests/                   81 tests
 - [x] Uncertain attack edges, risk-adaptive thresholds
 - [x] Gateway, execution, post-execution verification, rollback, map repair
 - [x] Production-style scenario with a monitoring-simulated map and generated actions
-- [ ] Experiment: many generated networks, blind spots on well-monitored hosts, map degradation that mimics reality, hundreds of runs, calibration, charts
+- [x] Experiment: six network types, ~2,000 generated networks, blind spots on well-monitored hosts, ablation, calibration, charts
+- [x] Confidence that can doubt a well-monitored host: peer check, learned miss rate, spot checks
+- [ ] Calibrate the confidence score so 0.8 means right about 80% of the time
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import

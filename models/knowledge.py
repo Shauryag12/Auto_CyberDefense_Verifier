@@ -83,6 +83,11 @@ class KnowledgeView:
         }
         self.claims = {}                    # (kind, key) -> Claim
         self.executed_actions = []          # actions that really happened
+        self.host_types = {host["id"]: host.get("type", "") for host in environment.hosts}
+        # Tally of re-scans on hosts the map claimed to see well, and how many
+        # of those turned up something the map was missing. See miss_rate().
+        self.audits = {"trusted_scans": 0, "surprises": 0}
+        self._peer_cache = {}
 
     # ------------------------------------------------------------------
     # Loading
@@ -135,6 +140,7 @@ class KnowledgeView:
             for k, c in self.claims.items()
         }
         clone.executed_actions = list(self.executed_actions)
+        clone.audits = dict(self.audits)
         return clone
 
     # ------------------------------------------------------------------
@@ -204,6 +210,118 @@ class KnowledgeView:
         return self.host_coverage(host) < coverage_threshold
 
     # ------------------------------------------------------------------
+    # Doubt that coverage can't see
+    # ------------------------------------------------------------------
+    #
+    # Coverage only answers "how well are we watching this host?". It can't
+    # tell when a well-watched host is still missing something, for example
+    # because a log pipeline silently dropped events, a CMDB import failed,
+    # or an agent was misconfigured. The first experiment showed exactly
+    # this: when relationships went missing on well-monitored hosts, the
+    # verifier felt sure and almost never re-scanned. The two checks below
+    # give it ways to notice.
+
+    def _signatures(self, host):
+        """The relationships a host takes part in, written so that hosts with
+        the same job produce the same entries. Two web servers in one pool
+        should both 'need dns' and both be 'in the pool storefront uses'."""
+        sigs = set()
+        for claim in self.claims.values():
+            if self.claim_support(claim)[0] <= 0 or not claim.touches(host):
+                continue
+            if claim.kind == "dependency":
+                service, alternatives = claim.key
+                if service == host:
+                    sigs.add(("needs", alternatives))
+                else:
+                    sigs.add(("serves", service))
+            else:
+                src, dst = claim.key
+                if src == host:
+                    sigs.add(("reaches", self.host_types.get(dst, ""), dst if dst == self.environment.attack_target else ""))
+                else:
+                    sigs.add(("reached_from", self.host_types.get(src, ""), ""))
+        return sigs
+
+    def peer_completeness(self, host):
+        """How complete this host's map looks next to hosts with the same job.
+
+        Hosts of one type usually do the same things: every web server in a
+        pool needs DNS, every app server talks to the database. If most of a
+        host's peers have a relationship and this host doesn't, the most
+        likely explanation is that we missed it, not that the host is
+        different. Security teams use the same idea (peer-group baselining)
+        to spot unusual accounts.
+
+        Returns 1.0 when nothing looks missing. Each relationship that peers
+        share but this host lacks pulls it down by how strongly peers agree,
+        discounted when there are few peers, since one peer is weak evidence
+        of what's normal.
+        """
+        if host in self._peer_cache:
+            return self._peer_cache[host]
+        result = 1.0
+        mine = self._signatures(host)
+        if not self.is_fresh(host) and mine:
+            # Peers are hosts of the same type that mostly do what this host
+            # does. Type alone is too coarse: a jump box and a web server are
+            # both "servers" but do completely different jobs.
+            htype = self.host_types.get(host, "")
+            peers = []
+            for h, t in self.host_types.items():
+                if t != htype or h == host:
+                    continue
+                theirs = self._signatures(h)
+                if len(mine & theirs) / len(mine) >= 0.5:
+                    peers.append(theirs)
+            n = len(peers)
+            counts = {}
+            for theirs in peers:
+                for sig in theirs:
+                    counts[sig] = counts.get(sig, 0) + 1
+            for sig, k in counts.items():
+                # A peer's 'needs [this host]' isn't something this host should share.
+                if sig[0] == "needs" and host in sig[1]:
+                    continue
+                share = k / n
+                if sig not in mine and share >= 0.6:
+                    result *= 1 - share * n / (n + 2)
+        self._peer_cache[host] = result
+        return result
+
+    def is_fresh(self, host):
+        """True right after a targeted re-scan: we've just looked at
+        everything on this host, so neither peer comparison nor the map's
+        track record says anything we don't already know."""
+        return self.hosts.get(host, {}).get("verified", False)
+
+    PRIOR_HITS, PRIOR_MISSES = 1, 9   # expect about 1 in 10 hosts to hide something
+
+    def miss_rate(self):
+        """How often a host the map claimed to see well turned out, on a fresh
+        scan, to be hiding something. A Beta estimate: starts at the prior
+        (about 10%) and moves with every re-scan of a trusted host. If the map
+        keeps being wrong about hosts it claims to know, the verifier should
+        trust all of it less."""
+        a = self.PRIOR_HITS + self.audits["surprises"]
+        b = self.PRIOR_MISSES + self.audits["trusted_scans"] - self.audits["surprises"]
+        return a / (a + b)
+
+    def track_record(self):
+        """How much to scale trust by, from 1.0 down: the map's learned miss
+        rate compared with what we expected before any evidence. Before the
+        first audit this is exactly 1, so the prior alone never changes a
+        decision; only surprises do."""
+        prior = self.PRIOR_HITS / (self.PRIOR_HITS + self.PRIOR_MISSES)
+        return min(1.0, (1 - self.miss_rate()) / (1 - prior))
+
+    def record_audit(self, was_trusted, found_something):
+        if was_trusted:
+            self.audits["trusted_scans"] += 1
+            if found_something:
+                self.audits["surprises"] += 1
+
+    # ------------------------------------------------------------------
     # Turning claims into graphs
     # ------------------------------------------------------------------
 
@@ -265,6 +383,7 @@ class KnowledgeView:
         Returns what changed, so the verdict can say what it learned.
         """
         found, dropped = [], []
+        self._peer_cache = {}   # claims are about to change
 
         true_deps = {
             ("dependency", (r.service, r.alternatives))
@@ -299,7 +418,7 @@ class KnowledgeView:
         # scheduled activity, not just recent traffic, so after it we can
         # also rule out slow cycles.
         self.hosts[host] = {"coverage": 1.0, "last_scanned_days": 0,
-                            "history_days": self.rare_cycle_days}
+                            "history_days": self.rare_cycle_days, "verified": True}
         return {"host": host, "found": found, "dropped": dropped}
 
     def record_executed(self, action):

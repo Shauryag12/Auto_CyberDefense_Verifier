@@ -99,12 +99,25 @@ class UncertainVerificationResult:
 
 
 class UncertaintyAwareVerifier:
-    def __init__(self, environment, policy, view, truth, evidence_budget=None):
+    def __init__(self, environment, policy, view, truth, evidence_budget=None,
+                 peer_check=True, learn_miss_rate=True, spot_check=True, audit_warmup=5):
         """
         view             the verifier's live knowledge (re-scans update it permanently)
         truth            ground truth, used ONLY to answer re-scans
         evidence_budget  override the risk-based budget. 0 turns off re-scanning,
                          which gives the "cautious" baseline.
+
+        The three switches below are the fixes for the blind spot the first
+        experiment found (doubt based only on coverage). They're switches so
+        the experiment can turn each one off and measure what it's worth.
+
+        peer_check       distrust a host whose map is missing things its peers have
+        learn_miss_rate  trust the whole map less when re-scans keep finding surprises.
+                         To have something to learn from, the first `audit_warmup`
+                         approvals each spot-check their target even when it looks
+                         well monitored, like a SOC auditing a sample of its data.
+        spot_check       before approving a high-risk action, take one fresh look
+                         at the host it acts on, however well monitored it seems
         """
         self.core = Verifier(environment, policy)
         self.env = environment
@@ -112,6 +125,36 @@ class UncertaintyAwareVerifier:
         self.view = view
         self.truth = truth
         self.budget_override = evidence_budget
+        self.peer_check = peer_check
+        self.learn_miss_rate = learn_miss_rate
+        self.spot_check = spot_check
+        self.audit_warmup = audit_warmup if learn_miss_rate else 0
+
+    # ------------------------------------------------------------------
+    # How much to trust what we see on one host
+    # ------------------------------------------------------------------
+
+    def trust(self, host):
+        """Coverage says how well we watch a host. Trust also asks whether
+        what we see there looks complete (peers) and how often the map has
+        been caught out lately (learned miss rate)."""
+        t = self.view.host_coverage(host)
+        if self.view.is_fresh(host):
+            return t
+        if self.peer_check:
+            t *= self.view.peer_completeness(host)
+        if self.learn_miss_rate:
+            t *= self.view.track_record()
+        return t
+
+    def doubtful(self, host):
+        return self.trust(host) < self.policy.coverage_threshold
+
+    def _rescan(self, host):
+        was_trusted = not self.doubtful(host)
+        result = self.view.probe(host, self.truth)
+        self.view.record_audit(was_trusted, bool(result["found"]))
+        return result
 
     # ------------------------------------------------------------------
 
@@ -134,6 +177,21 @@ class UncertaintyAwareVerifier:
                 "decisions": {k: v.value for k, v in decisions.items()},
             }
             rounds.append(info)
+
+            would_approve = (decisions["known"] == Decision.APPROVE if agree
+                             else decisions["possible"] == Decision.APPROVE and confidence >= required)
+            spot = self._spot_check_target(action, risk, would_approve, probed, probes, budget)
+            if spot:
+                # High stakes and about to say yes: look at the host itself once
+                # before trusting the map about it. Coverage can't reveal a
+                # relationship that went missing on a well-watched host; a fresh
+                # look can.
+                info["status"] = f"about to approve -> spot-check {spot}"
+                result = self._rescan(spot)
+                probed.add(spot)
+                info["probe"] = result
+                probes.append(result)
+                continue
 
             if agree:
                 info["status"] = "tiers agree, unknowns don't matter"
@@ -159,10 +217,33 @@ class UncertaintyAwareVerifier:
                 )
 
             info["status"] = f"UNCERTAIN -> re-scan {target}"
-            result = self.view.probe(target, self.truth)
+            result = self._rescan(target)
             probed.add(target)
             info["probe"] = result
             probes.append(result)
+
+    def _spot_check_target(self, action, risk, would_approve, probed, probes, budget):
+        """The host to spot-check, or None.
+
+        Only when about to approve, and only for high-risk actions or while
+        the map's track record is still being measured. Once per host (the view remembers a
+        fresh scan, so later actions on the same host don't pay again), and
+        only within the evidence budget.
+        """
+        if not would_approve:
+            return None
+        high_stakes = self.spot_check and risk == "high"
+        warming_up = self.view.audits["trusted_scans"] < self.audit_warmup
+        if not (high_stakes or warming_up):
+            return None
+        if len(probes) >= budget:
+            return None
+        host = action.target
+        if host in probed or host not in self.view.hosts:
+            return None
+        if self.view.is_fresh(host):
+            return None   # already scanned, nothing new to learn
+        return host
 
     # ------------------------------------------------------------------
     # The three tiers
@@ -221,7 +302,7 @@ class UncertaintyAwareVerifier:
         # seen. That's exactly the payroll-export failure mode.
         worst = graph.copy()
         for host in impact_region:
-            if host in worst and self.view.is_gap(host, self.policy.coverage_threshold):
+            if host in worst and self.doubtful(host):
                 phantom = PHANTOM_DEPENDENT + host
                 worst.add_node(phantom, type="unknown", criticality="critical")
                 worst.add_requirement(phantom, [host])
@@ -236,7 +317,7 @@ class UncertaintyAwareVerifier:
         worst = graph.copy()
         target = self.env.attack_target
         for host in self._attacker_foothold(graph):
-            if self.view.is_gap(host, self.policy.coverage_threshold):
+            if self.doubtful(host):
                 worst.add_edge(host, target, technique="unobserved route (assumed)", confidence=0.0)
         return worst
 
@@ -247,7 +328,7 @@ class UncertaintyAwareVerifier:
     def _confidence(self, region):
         """How far to trust the map around this action, from 0 to 1.
 
-        = (coverage of the least-visible host in the region)
+        = (trust of the least-trusted host in the region)
           x (certainty of every claim touching the region)
 
         We take the weakest host rather than an average, because one blind
@@ -262,7 +343,7 @@ class UncertaintyAwareVerifier:
         """
         if not region:
             return 1.0
-        coverage = min(self.view.host_coverage(h) for h in region if h in self.view.hosts)
+        coverage = min(self.trust(h) for h in region if h in self.view.hosts)
         certainty = 1.0
         for claim in self.view.claims_touching(region):
             c = self.view.claim_confidence(claim)
@@ -295,7 +376,7 @@ class UncertaintyAwareVerifier:
         scores = {}
         for host in region:
             if host in self.view.hosts:
-                scores[host] = 1 - self.view.host_coverage(host)
+                scores[host] = 1 - self.trust(host)
         for claim in self.view.claims_touching(region):
             c = self.view.claim_confidence(claim)
             doubt = 1 - max(c, 1 - c)
@@ -324,9 +405,13 @@ class UncertaintyAwareVerifier:
             sources = ", ".join(sorted({o.source for o in claim.observations}))
             report.append((label, f"{claim.describe()}  [{conf:.2f} from {sources}]"))
         for host in sorted(region):
-            if host in self.view.hosts and self.view.is_gap(host, self.policy.coverage_threshold):
-                report.append((GAP, f"{host}: only {self.view.host_coverage(host):.0%} "
-                                    f"effective monitoring coverage"))
+            if host in self.view.hosts and self.doubtful(host):
+                cov = self.view.host_coverage(host)
+                why = f"only {cov:.0%} effective monitoring coverage"
+                if cov >= self.policy.coverage_threshold:
+                    why = (f"{cov:.0%} coverage, but its map looks incomplete "
+                           f"(trust {self.trust(host):.0%})")
+                report.append((GAP, f"{host}: {why}"))
         return report
 
     def _finish(self, action, decision, confidence, risk, tiers, rounds, probes, region, reasons):
