@@ -100,14 +100,14 @@ class UncertainVerificationResult:
 
 class UncertaintyAwareVerifier:
     def __init__(self, environment, policy, view, truth, evidence_budget=None,
-                 peer_check=True, learn_miss_rate=True, spot_check=True, audit_warmup=5):
+                 peer_check=True, learn_miss_rate=True, audit_warmup=5, calibrator=None):
         """
         view             the verifier's live knowledge (re-scans update it permanently)
         truth            ground truth, used ONLY to answer re-scans
         evidence_budget  override the risk-based budget. 0 turns off re-scanning,
                          which gives the "cautious" baseline.
 
-        The three switches below are the fixes for the blind spot the first
+        The two switches below are the fixes for the blind spot the first
         experiment found (doubt based only on coverage). They're switches so
         the experiment can turn each one off and measure what it's worth.
 
@@ -116,8 +116,15 @@ class UncertaintyAwareVerifier:
                          To have something to learn from, the first `audit_warmup`
                          approvals each spot-check their target even when it looks
                          well monitored, like a SOC auditing a sample of its data.
-        spot_check       before approving a high-risk action, take one fresh look
-                         at the host it acts on, however well monitored it seems
+
+        (An earlier version also spot-checked every high-risk approval. The
+        ablation showed it added nothing on top of the warm-up audits, which
+        already look at the same hosts, so it was removed.)
+
+        calibrator       turns the raw confidence score into a real probability
+                         that acting on the map's best guess is right (see
+                         verifier/calibration.py). Without one, the raw score is
+                         used, which the experiment found to be far too modest.
         """
         self.core = Verifier(environment, policy)
         self.env = environment
@@ -127,8 +134,8 @@ class UncertaintyAwareVerifier:
         self.budget_override = evidence_budget
         self.peer_check = peer_check
         self.learn_miss_rate = learn_miss_rate
-        self.spot_check = spot_check
         self.audit_warmup = audit_warmup if learn_miss_rate else 0
+        self.calibrator = calibrator
 
     # ------------------------------------------------------------------
     # How much to trust what we see on one host
@@ -163,7 +170,9 @@ class UncertaintyAwareVerifier:
 
         while True:
             tiers, region = self._evaluate_tiers(action)
-            confidence = self._confidence(region)
+            raw_confidence = self._confidence(region)
+            confidence = (round(self.calibrator(raw_confidence), 2) if self.calibrator
+                          else raw_confidence)
             risk = self._risk_level(action, tiers["possible"])
             required = self.policy.risk_levels[risk]["min_confidence"]
             budget = (self.policy.risk_levels[risk]["evidence_budget"]
@@ -172,7 +181,8 @@ class UncertaintyAwareVerifier:
             decisions = {name: res.decision for name, res in tiers.items()}
             agree = len(set(decisions.values())) == 1
             info = {
-                "round": len(rounds) + 1, "confidence": confidence, "risk": risk,
+                "round": len(rounds) + 1, "confidence": confidence,
+                "raw_confidence": raw_confidence, "risk": risk,
                 "required": required,
                 "decisions": {k: v.value for k, v in decisions.items()},
             }
@@ -180,13 +190,14 @@ class UncertaintyAwareVerifier:
 
             would_approve = (decisions["known"] == Decision.APPROVE if agree
                              else decisions["possible"] == Decision.APPROVE and confidence >= required)
-            spot = self._spot_check_target(action, risk, would_approve, probed, probes, budget)
+            spot = self._audit_target(action, would_approve, probed, probes, budget)
             if spot:
-                # High stakes and about to say yes: look at the host itself once
-                # before trusting the map about it. Coverage can't reveal a
-                # relationship that went missing on a well-watched host; a fresh
-                # look can.
-                info["status"] = f"about to approve -> spot-check {spot}"
+                # About to say yes while the map's track record is still being
+                # measured: look at the host itself once before trusting the
+                # map about it. Coverage can't reveal a relationship that went
+                # missing on a well-watched host; a fresh look can, and the
+                # result tells us how reliable the map is in general.
+                info["status"] = f"about to approve -> audit {spot}"
                 result = self._rescan(spot)
                 probed.add(spot)
                 info["probe"] = result
@@ -222,19 +233,16 @@ class UncertaintyAwareVerifier:
             info["probe"] = result
             probes.append(result)
 
-    def _spot_check_target(self, action, risk, would_approve, probed, probes, budget):
-        """The host to spot-check, or None.
+    def _audit_target(self, action, would_approve, probed, probes, budget):
+        """The host to audit, or None.
 
-        Only when about to approve, and only for high-risk actions or while
-        the map's track record is still being measured. Once per host (the view remembers a
-        fresh scan, so later actions on the same host don't pay again), and
-        only within the evidence budget.
+        Only when about to approve, only while the map's track record is
+        still being measured (the first few trusted scans), once per host
+        (the view remembers a fresh scan), and within the evidence budget.
         """
         if not would_approve:
             return None
-        high_stakes = self.spot_check and risk == "high"
-        warming_up = self.view.audits["trusted_scans"] < self.audit_warmup
-        if not (high_stakes or warming_up):
+        if self.view.audits["trusted_scans"] >= self.audit_warmup:
             return None
         if len(probes) >= budget:
             return None

@@ -131,7 +131,8 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 106 tests
+python -m pytest                     # 110 tests
+python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
 ```
@@ -139,6 +140,7 @@ python -m experiment.plot            # charts + results table
 ## Layout
 
 ```
+data/calibration.json   learned confidence calibration curve (experiment/calibrate.py)
 data/scenarios/<name>/
   environment.json       ground truth (never shown to the verifier)
   observability.json     (enterprise) which monitoring covers which host
@@ -163,22 +165,24 @@ verifier/
   decision_engine.py     APPROVE / ESCALATE / REJECT
   pipeline.py            deterministic verifier; oracle + naive baselines
   uncertainity.py        uncertainty-aware verifier (the contribution)
+  calibration.py         turns the raw confidence score into a real probability
   executor.py            carries actions out (simulated; Docker lab later)
   post_execution.py      prediction vs reality, learning
   gateway.py             runtime interceptor + audit log
 experiment/
   networks.py            six realistic network types (enterprise, small office, cloud,
                          hospital, university, manufacturing)
+  calibrate.py           learns the confidence calibration curve
   run_experiment.py      sweeps, ablation, calibration
   plot.py                charts + results table
-tests/                   106 tests
+tests/                   110 tests
 ```
 
 ## Honest limitations
 
 - Re-scans are simulated by reading the truth for one host. Real re-scans cost time and can miss things.
 - The host inventory is complete. Unknown *hosts*, as opposed to unknown relationships, aren't modelled yet.
-- The confidence score is not calibrated: when it decides, it's much more often right than it claims (see experiment/README.md).
+- The calibrated confidence is honest on average, but still too confident at the top end when the map has holes (see experiment/README.md).
 - The experiment's networks are generated from six hand-designed templates, not taken from real organisations.
 
 ## Roadmap
@@ -191,6 +195,7 @@ tests/                   106 tests
 - [x] Production-style scenario with a monitoring-simulated map and generated actions
 - [x] Experiment: six network types, ~2,000 generated networks, blind spots on well-monitored hosts, ablation, calibration, charts
 - [x] Confidence that can doubt a well-monitored host: peer check, learned miss rate, spot checks
-- [ ] Calibrate the confidence score so 0.8 means right about 80% of the time
+- [x] Calibrate the confidence score (isotonic, trained on separate networks)
+- [x] Clumped map loss (whole groups of similar hosts losing records)
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import

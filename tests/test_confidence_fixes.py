@@ -67,6 +67,6 @@ def test_switches_off_reproduce_the_first_design(tmp_path):
 
     env, policy, view = setup(tmp_path, drop)
     v1 = UncertaintyAwareVerifier(env, policy, view, env, peer_check=False,
-                                  learn_miss_rate=False, spot_check=False)
+                                  learn_miss_rate=False)
     # With the fixes off, trust is plain coverage again.
     assert v1.trust("web_1") == view.host_coverage("web_1")

@@ -3,9 +3,10 @@
 Charts written to the results folder:
 
   sweep_monitoring.png    realistic sweep, all six network types pooled
-  sweep_adversarial.png   adversarial sweep, all six network types pooled
+  sweep_adversarial.png   random map loss, all six network types pooled
+  sweep_clustered.png     clumped map loss, all six network types pooled
   by_network_*.png        unsafe approvals per network type, one panel each
-  calibration.png         does confidence match how often it's right?
+  calibration.png         does the confidence score mean what it says?
   ablation.png            what each fix to the confidence score is worth
 
 Error bars are the standard error of the mean across networks.
@@ -23,12 +24,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 # Same colours as the slide deck. The old Aware version is amber AND dashed,
-# so it can be told apart without relying on colour.
-COLORS = {"naive": "#B5483B", "cautious": "#7A8692", "aware_v1": "#C08A2E", "aware": "#2F6690"}
+# so it can be told apart without relying on colour. The current verifier is
+# the calibrated one; the uncalibrated run makes almost identical decisions,
+# so it appears only in the calibration chart and the table.
+COLORS = {"naive": "#B5483B", "cautious": "#7A8692", "aware_v1": "#C08A2E",
+          "aware": "#8FB8DE", "aware_cal": "#2F6690"}
 LABEL = {"naive": "Naive", "cautious": "Cautious", "aware_v1": "Aware v1 (coverage only)",
-         "aware": "Aware (current)"}
-STYLE = {"naive": "-", "cautious": "-", "aware_v1": "--", "aware": "-"}
-ORDER = ("naive", "cautious", "aware_v1", "aware")
+         "aware": "Aware, raw score", "aware_cal": "Aware (current)"}
+STYLE = {"naive": "-", "cautious": "-", "aware_v1": "--", "aware": ":", "aware_cal": "-"}
+ORDER = ("naive", "cautious", "aware_v1", "aware_cal")
+TABLE_ORDER = ("naive", "cautious", "aware_v1", "aware", "aware_cal")
 NETWORK_LABEL = {"enterprise": "Enterprise", "small_office": "Small office",
                  "cloud_saas": "Cloud / SaaS", "hospital": "Hospital",
                  "university": "University", "manufacturing": "Manufacturing (IT/OT)"}
@@ -64,7 +69,8 @@ def _line(ax, summary, archetype, sweep, v, field):
 
 
 XLABEL = {"monitoring": "Share of hosts well monitored",
-          "adversarial": "Share of the map hidden (even on well-monitored hosts)"}
+          "adversarial": "Share of the map hidden at random",
+          "clustered": "Share of the map hidden in clumps"}
 
 
 def figure_pooled(summary, sweep, title, path):
@@ -119,45 +125,51 @@ def figure_by_network(summary, sweep, field, title, path):
 
 
 def figure_calibration(cal, path):
-    sweeps = [s for s in ("monitoring", "adversarial") if s in cal]
-    fig, axes = plt.subplots(1, len(sweeps), figsize=(11, 4.6), squeeze=False)
-    fig.suptitle("Calibration: when confidence decides, how often is the call right?",
+    sweeps = [s for s in ("monitoring", "adversarial", "clustered") if s in cal]
+    titles = {"monitoring": "Realistic sweep", "adversarial": "Random map loss",
+              "clustered": "Clumped map loss (never trained on)"}
+    fig, axes = plt.subplots(1, len(sweeps), figsize=(15, 4.8), squeeze=False, sharey=True)
+    fig.suptitle("Calibration: when the verifier says it is X% sure, is its best guess right X% of the time?",
                  fontsize=13, fontweight="bold", x=0.01, ha="left", color=INK)
     for ax, sweep in zip(axes[0], sweeps):
         ax.plot([0, 1], [0, 1], color=MUTED, lw=1, ls=":", label="Perfect calibration")
-        for v in ("cautious", "aware_v1", "aware"):
+        for v in ("aware", "aware_cal"):
             if v not in cal[sweep]:
                 continue
-            bins = [b for b in cal[sweep][v]["bins"] if b["decisions"] >= 20]
-            xs = [b["mid"] for b in bins]
+            bins = [b for b in cal[sweep][v]["bins"] if b["rounds"] >= 20]
+            xs = [b["mean_confidence"] for b in bins]
             ys = [b["accuracy"] for b in bins]
             ece = cal[sweep][v]["ece"]
-            ax.plot(xs, ys, marker="o", ms=5, lw=2, ls=STYLE[v], color=COLORS[v],
-                    label=f"{LABEL[v]}  (ECE {ece:.2f})")
+            name = "Raw score" if v == "aware" else "Calibrated score"
+            ax.plot(xs, ys, marker="o", ms=6, lw=2, ls="-" if v == "aware_cal" else "--",
+                    color=COLORS["aware_cal"] if v == "aware_cal" else "#C08A2E",
+                    label=f"{name}  (error {ece:.2f})")
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1.02)
-        ax.set_xlabel("Confidence (bands of 0.1, 20+ decisions each)")
-        ax.set_ylabel("Share of calls that were right")
-        ax.set_title(f"{sweep.capitalize()} sweep", loc="left")
+        ax.set_xlabel("Confidence the verifier used")
+        ax.set_title(titles[sweep], loc="left")
         ax.grid(True, color=GRID, lw=0.8)
         ax.legend(fontsize=8.5, loc="lower right")
-    fig.tight_layout(rect=[0, 0, 1, 0.92])
+    axes[0][0].set_ylabel("How often the best guess was right")
+    fig.tight_layout(rect=[0, 0, 1, 0.91])
     fig.savefig(path, dpi=160)
     plt.close(fig)
     print("wrote", path)
 
 
-ABL_ORDER = ("aware_v1", "aware_no_peer", "aware_no_learn", "aware_no_spot", "aware")
+ABL_ORDER = ("aware_v1", "aware_no_peer", "aware_no_learn", "aware")
 ABL_LABEL = {"aware_v1": "v1\n(coverage only)", "aware_no_peer": "without\npeer check",
-             "aware_no_learn": "without\nlearned miss rate", "aware_no_spot": "without\nspot check",
-             "aware": "current\n(all fixes)"}
+             "aware_no_learn": "without\nlearned miss rate", "aware": "current\n(both fixes)"}
 
 
 def figure_ablation(ablation, path):
     conds = [("monitoring", 0.5, "Realistic, 50% well monitored"),
-             ("adversarial", 0.2, "Adversarial, 20% of map hidden"),
-             ("adversarial", 0.4, "Adversarial, 40% of map hidden")]
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
+             ("adversarial", 0.2, "20% of map hidden at random"),
+             ("adversarial", 0.4, "40% of map hidden at random"),
+             ("clustered", 0.2, "20% of map hidden in clumps")]
+    conds = [c for c in conds if any(r["sweep"] == c[0] for r in ablation)]
+    fig, axes = plt.subplots(1, len(conds), figsize=(4.4 * len(conds), 4.6), sharey=True, squeeze=False)
+    axes = axes[0]
     fig.suptitle("Ablation: what each fix to the confidence score is worth (all network types pooled)",
                  fontsize=13, fontweight="bold", x=0.01, ha="left", color=INK)
     width = 0.38
@@ -193,14 +205,14 @@ def table(summary, cal, ablation, path):
                 f"{r['needless_mean']:5.1f} +/-{r['needless_std']:4.1f} | "
                 f"{r['accuracy_mean']:5.1f} | {r['rescans_mean']:4.2f}")
 
-    for sweep, xlabel in (("monitoring", "visibility"), ("adversarial", "hidden")):
+    for sweep, xlabel in (("monitoring", "visibility"), ("adversarial", "hidden"), ("clustered", "hidden")):
         lines.append(f"=== {sweep.upper()} sweep, all network types pooled ===")
         lines.append(f"{xlabel:>10} | verifier  | unsafe%       | needless%     | acc%  | rescans/action")
         lines.append("-" * 82)
         levels = sorted({r["level"] for r in summary if r["sweep"] == sweep},
                         reverse=(sweep == "monitoring"))
         for lv in levels:
-            for v in ORDER:
+            for v in TABLE_ORDER:
                 r = next((x for x in summary if x["archetype"] == "all" and x["sweep"] == sweep
                           and x["level"] == lv and x["verifier"] == v), None)
                 if r:
@@ -209,7 +221,8 @@ def table(summary, cal, ablation, path):
 
     lines.append("=== Per network type (unsafe% / needless%) at key points ===")
     nets = [n for n in NETWORK_LABEL if any(r["archetype"] == n for r in summary)]
-    for sweep, lv in (("monitoring", 1.0), ("monitoring", 0.4), ("adversarial", 0.2), ("adversarial", 0.4)):
+    for sweep, lv in (("monitoring", 1.0), ("monitoring", 0.4), ("adversarial", 0.2),
+                      ("adversarial", 0.4), ("clustered", 0.2), ("clustered", 0.4)):
         lines.append(f"-- {sweep} {lv}")
         lines.append(f"{'network':16}" + "".join(f"{v:>16}" for v in ORDER))
         for net in nets:
@@ -222,15 +235,17 @@ def table(summary, cal, ablation, path):
         lines.append("")
 
     if cal:
-        lines.append("=== Calibration (decisions where confidence decided) ===")
+        lines.append("=== Calibration error (rounds where the three pictures disagreed) ===")
         for sweep, by in cal.items():
             for v, info in by.items():
-                lines.append(f"{sweep:12} {v:9} ECE {info['ece']:.3f} over {info['decisions']} decisions")
+                if info["rounds"]:
+                    lines.append(f"{sweep:12} {v:9} ECE {info['ece']:.3f} over {info['rounds']} rounds")
         lines.append("")
 
     if ablation:
         lines.append("=== Ablation (all network types pooled: unsafe% / needless% / rescans) ===")
-        for sweep, lv in (("monitoring", 0.5), ("adversarial", 0.2), ("adversarial", 0.4)):
+        for sweep, lv in (("monitoring", 0.5), ("adversarial", 0.2), ("adversarial", 0.4),
+                          ("clustered", 0.2)):
             lines.append(f"-- {sweep} {lv}")
             for v in ABL_ORDER:
                 r = next((x for x in ablation if x["archetype"] == "all" and x["sweep"] == sweep
@@ -255,17 +270,25 @@ def main():
     ablation = load(out, "ablation.json") if (out / "ablation.json").exists() else []
 
     figure_pooled(summary, "monitoring",
-                  "Realistic sweep: blind spots on poorly-monitored hosts (6 network types)",
+                  "Realistic sweep: holes on poorly-monitored hosts (6 types)",
                   out / "sweep_monitoring.png")
     figure_pooled(summary, "adversarial",
-                  "Adversarial sweep: blind spots on well-monitored hosts too (6 network types)",
+                  "Random map loss: holes even on well-monitored hosts (6 types)",
                   out / "sweep_adversarial.png")
+    if any(r["sweep"] == "clustered" for r in summary):
+        figure_pooled(summary, "clustered",
+                      "Clumped map loss: similar hosts lose records together (6 types)",
+                      out / "sweep_clustered.png")
     figure_by_network(summary, "monitoring", "unsafe",
                       "Unsafe approvals by network type, realistic sweep",
                       out / "by_network_monitoring.png")
     figure_by_network(summary, "adversarial", "unsafe",
-                      "Unsafe approvals by network type, adversarial sweep",
+                      "Unsafe approvals by network type, random map loss",
                       out / "by_network_adversarial.png")
+    if any(r["sweep"] == "clustered" for r in summary):
+        figure_by_network(summary, "clustered", "unsafe",
+                          "Unsafe approvals by network type, clumped map loss",
+                          out / "by_network_clustered.png")
     if cal:
         figure_calibration(cal, out / "calibration.png")
     if ablation:

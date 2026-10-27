@@ -9,15 +9,18 @@ ground-truth answer). Two mistakes are counted:
   needless  blocked or escalated something that was actually safe
             (the wasteful failure)
 
-We sweep two things independently:
+We sweep three things independently:
 
   monitoring   visibility 1.0 -> 0.4: fewer hosts well monitored. Blind spots
                land on poorly-monitored hosts (the case the verifier is built
                for).
   adversarial  at full monitoring, drop a fraction of observed relationships
                at random, so things go missing on well-monitored hosts too.
+  clustered    the same amount of loss, but in clumps: whole groups of
+               same-type hosts lose their records at once, the way a broken
+               log pipeline or a failed import loses data in practice.
 
-and repeat both on six kinds of network (experiment/networks.py), so a
+and repeat them on six kinds of network (experiment/networks.py), so a
 result can't just be a quirk of one network shape.
 
 Verifiers compared:
@@ -25,8 +28,10 @@ Verifiers compared:
   naive      trusts the map completely
   cautious   same uncertainty checks as aware, but may not re-scan
   aware_v1   the first design: doubt comes only from monitoring coverage
-  aware      the current design: adds peer comparison, a learned miss rate
-             and spot checks, so it can doubt a well-monitored host
+  aware      adds peer comparison and a learned miss rate, so it can doubt
+             a well-monitored host
+  aware_cal  aware, with its confidence score calibrated into a real
+             probability (experiment/calibrate.py, trained on other seeds)
 
 Candidate actions come from the TRUE network (every host the attacker can
 reach, and every real attack edge from a reachable host), so the action set
@@ -34,6 +39,7 @@ is the same whatever the verifier can see. That keeps the rates comparable
 across the whole sweep.
 
 Usage:
+    python -m experiment.calibrate                          # once, before the first run
     python -m experiment.run_experiment --seeds 25 --out experiment/results
     python -m experiment.run_experiment --seeds 5 --archetypes enterprise hospital   # quick
 """
@@ -67,24 +73,48 @@ from verifier.pipeline import NaiveVerifier, OracleVerifier  # noqa: E402
 from verifier.policy_engine import PolicyEngine  # noqa: E402
 from verifier.uncertainity import UncertaintyAwareVerifier  # noqa: E402
 
-VERIFIERS = ("naive", "cautious", "aware_v1", "aware")
+VERIFIERS = ("naive", "cautious", "aware_v1", "aware", "aware_cal")
 
 # Settings for each uncertainty-aware variant. Each fix can be switched off
 # alone, which is how the ablation measures what each one is worth.
-OFF = dict(peer_check=False, learn_miss_rate=False, spot_check=False)
+OFF = dict(peer_check=False, learn_miss_rate=False)
 VARIANTS = {
     "cautious": dict(evidence_budget=0),
     "aware_v1": dict(OFF),
     "aware": {},
+    "aware_cal": {"calibrated": True},
     "aware_no_peer": dict(peer_check=False),
     "aware_no_learn": dict(learn_miss_rate=False),
-    "aware_no_spot": dict(spot_check=False),
 }
-ABLATION = ("aware_v1", "aware_no_peer", "aware_no_learn", "aware_no_spot", "aware")
+ABLATION = ("aware_v1", "aware_no_peer", "aware_no_learn", "aware")
 
 MONITORING_LEVELS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 ADVERSARIAL_LEVELS = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+CLUSTERED_LEVELS = [0.1, 0.2, 0.3, 0.4, 0.5]
 CAL_BINS = 10
+CALIBRATION_MAP = ROOT / "data" / "calibration.json"
+_calibrator = None
+
+
+def calibrator():
+    """The learned calibration curve, loaded once per worker process."""
+    global _calibrator
+    if _calibrator is None:
+        from verifier.calibration import IsotonicCalibrator
+        if not CALIBRATION_MAP.exists():
+            raise SystemExit(f"{CALIBRATION_MAP} is missing: run "
+                             "`python -m experiment.calibrate` first")
+        _calibrator = IsotonicCalibrator.load(CALIBRATION_MAP)
+    return _calibrator
+
+
+def make_verifier(name, env, pol, view):
+    if name == "naive":
+        return NaiveVerifier(env, pol, view)
+    kw = dict(VARIANTS[name])
+    if kw.pop("calibrated", False):
+        kw["calibrator"] = calibrator()
+    return UncertaintyAwareVerifier(env, pol, view, env, **kw)
 
 
 # ---------------------------------------------------------------------------
@@ -104,6 +134,51 @@ def degrade_view(view, fraction, rng):
     for key in ("dependencies", "attack_paths"):
         items = list(view.get(key, []))
         out[key] = [it for it in items if rng.random() >= fraction]
+    return out
+
+
+def degrade_view_clustered(view, truth, fraction, rng):
+    """Drop a fraction of observed relationships in clumps (clustered sweep).
+
+    Real data loss rarely hits relationships one at a time. A log pipeline
+    for one group of servers breaks, an import from one team's inventory
+    fails, an agent update goes wrong on every machine of one type. To copy
+    that, every relationship "belongs" to the host it is logged from (the
+    service that needs something, or the host an attack edge leaves), and we
+    knock out whole groups of same-type hosts, in random order, until the
+    target fraction is gone. The last group may only be partly hit.
+
+    This is deliberately hard for the peer check: when every web server
+    loses the same records, the web servers still look like each other.
+    """
+    if fraction <= 0:
+        return view
+    types = {h["id"]: h["type"] for h in truth["hosts"]}
+    groups = {}
+    for hid, t in types.items():
+        groups.setdefault(t, []).append(hid)
+    order = list(groups)
+    rng.shuffle(order)
+    hosts_in_order = []
+    for t in order:
+        members = list(groups[t])
+        rng.shuffle(members)
+        hosts_in_order += members
+
+    def owner(item):
+        return item["service"] if "service" in item else item["from"]
+
+    items = [(k, it) for k in ("dependencies", "attack_paths") for it in view.get(k, [])]
+    target = fraction * len(items)
+    lost, dropped = set(), 0
+    for host in hosts_in_order:
+        if dropped >= target:
+            break
+        lost.add(host)
+        dropped = sum(1 for _, it in items if owner(it) in lost)
+    out = dict(view)
+    for key in ("dependencies", "attack_paths"):
+        out[key] = [it for it in view.get(key, []) if owner(it) not in lost]
     return out
 
 
@@ -142,16 +217,11 @@ def run_network(truth, view, policy, tmpdir, names=VERIFIERS):
         return KnowledgeView.from_file(env, view_path)
 
     oracle = OracleVerifier(env, pol)
-    verifiers = {}
-    for name in names:
-        if name == "naive":
-            verifiers[name] = NaiveVerifier(env, pol, fresh())
-        else:
-            verifiers[name] = UncertaintyAwareVerifier(env, pol, fresh(), env, **VARIANTS[name])
+    verifiers = {name: make_verifier(name, env, pol, fresh()) for name in names}
 
     actions = candidate_actions(env)
     counts = {v: {"unsafe": 0, "needless": 0, "correct": 0, "rescans": 0,
-                  "cal": [[0, 0] for _ in range(CAL_BINS)]} for v in names}
+                  "cal": [[0, 0, 0.0] for _ in range(CAL_BINS)], "pairs": []} for v in names}
 
     for action in actions:
         truth_decision = oracle.verify(action).decision
@@ -169,16 +239,24 @@ def run_network(truth, view, policy, tmpdir, names=VERIFIERS):
                 c["correct"] += 1
                 right = True
             c["rescans"] += len(getattr(result, "probes", []))
-            # Calibration only counts decisions where confidence actually
-            # decided something. When the three tiers agree, the unknowns
-            # don't matter and the verifier answers without consulting
-            # confidence, so a low score there says nothing about the call.
-            conf = getattr(result, "confidence", None)
-            gated = conf is not None and not result.rounds[-1]["status"].startswith("tiers agree")
-            if gated:
+            # Calibration. Confidence is only consulted when the three
+            # pictures disagree, and then it answers one question: is the
+            # best-guess picture ("possible") safe to act on? So for every
+            # round where they disagree, we record the confidence the
+            # verifier used and whether the best-guess answer was actually
+            # right. Rounds where the pictures agree are skipped: there the
+            # unknowns don't matter and confidence isn't used.
+            for rnd in getattr(result, "rounds", []):
+                d = rnd["decisions"]
+                if len(set(d.values())) == 1:
+                    continue
+                hit = int(d["possible"] == truth_decision.value)
+                conf = rnd["confidence"]
                 b = min(CAL_BINS - 1, int(conf * CAL_BINS))
                 c["cal"][b][0] += 1
-                c["cal"][b][1] += int(right)
+                c["cal"][b][1] += hit
+                c["cal"][b][2] += conf
+                c["pairs"].append((rnd["raw_confidence"], hit))
 
     for name in names:
         counts[name]["n_actions"] = len(actions)
@@ -194,9 +272,14 @@ def make_network(archetype, sweep, level, seed):
     if sweep == "monitoring":
         truth, obs, policy = build_network(archetype, seed, visibility=level)
         view = build_from_dicts(truth, obs)
-    else:  # adversarial: full monitoring, then random drop
+    elif sweep == "adversarial":  # full monitoring, then random drop
         truth, obs, policy = build_network(archetype, seed, visibility=1.0)
         view = degrade_view(build_from_dicts(truth, obs), fraction=level, rng=rng)
+    elif sweep == "clustered":  # full monitoring, then drop in clumps
+        truth, obs, policy = build_network(archetype, seed, visibility=1.0)
+        view = degrade_view_clustered(build_from_dicts(truth, obs), truth, fraction=level, rng=rng)
+    else:
+        raise ValueError(sweep)
     return truth, view, policy
 
 
@@ -221,25 +304,30 @@ def job(args):
             "rescans_per_action": c["rescans"] / n,
         })
         cal[name] = c["cal"]
-    return rows, (sweep, cal)
+    pairs = {name: counts[name]["pairs"] for name in names}
+    return rows, (sweep, cal), pairs
 
 
-def run_jobs(jobs, workers):
-    rows, calibration = [], {}
+def run_jobs(jobs, workers, keep_pairs=False):
+    rows, calibration, pairs = [], {}, {}
     done, t0 = 0, time.time()
     with Pool(workers) as pool:
-        for r, (sweep, cal) in pool.imap_unordered(job, jobs, chunksize=2):
+        for r, (sweep, cal), prs in pool.imap_unordered(job, jobs, chunksize=2):
             rows += r
             for name, bins in cal.items():
                 acc = calibration.setdefault(sweep, {}).setdefault(
-                    name, [[0, 0] for _ in range(CAL_BINS)])
-                for i, (n, k) in enumerate(bins):
+                    name, [[0, 0, 0.0] for _ in range(CAL_BINS)])
+                for i, (n, k, csum) in enumerate(bins):
                     acc[i][0] += n
                     acc[i][1] += k
+                    acc[i][2] += csum
+            if keep_pairs:
+                for name, p in prs.items():
+                    pairs.setdefault(name, []).extend(p)
             done += 1
             if done % 50 == 0 or done == len(jobs):
                 print(f"  {done}/{len(jobs)} networks ({time.time() - t0:.0f}s)", flush=True)
-    return rows, calibration
+    return (rows, calibration, pairs) if keep_pairs else (rows, calibration)
 
 
 # ---------------------------------------------------------------------------
@@ -279,23 +367,26 @@ def summarize(rows, group_keys=("archetype", "sweep", "level", "verifier")):
 
 
 def calibration_report(calibration):
-    """Expected calibration error per verifier: the average gap between how
-    confident it said it was and how often it was actually right, weighted
-    by how many decisions fell in each confidence band. Only decisions where
-    the tiers disagreed are counted (see run_network)."""
+    """Expected calibration error (ECE) per verifier: the average gap between
+    the confidence it used and how often the best-guess answer was actually
+    right, weighted by how many rounds fell in each confidence band. Only
+    rounds where the verifier's three pictures disagreed are counted (see
+    run_network). Each band's position is the average confidence inside it,
+    not the band's middle, so the number isn't distorted by where scores
+    happen to bunch up."""
     out = {}
     for sweep, by_name in calibration.items():
         for name, bins in by_name.items():
-            total = sum(n for n, _ in bins)
+            total = sum(b[0] for b in bins)
             ece, table = 0.0, []
-            for i, (n, k) in enumerate(bins):
-                mid = (i + 0.5) / CAL_BINS
+            for i, (n, k, csum) in enumerate(bins):
                 acc = k / n if n else None
+                mean_conf = csum / n if n else None
                 table.append({"bin": f"{i / CAL_BINS:.1f}-{(i + 1) / CAL_BINS:.1f}",
-                              "mid": mid, "decisions": n, "accuracy": acc})
+                              "mean_confidence": mean_conf, "rounds": n, "accuracy": acc})
                 if n:
-                    ece += (n / total) * abs(acc - mid)
-            out.setdefault(sweep, {})[name] = {"ece": ece, "decisions": total, "bins": table}
+                    ece += (n / total) * abs(acc - mean_conf)
+            out.setdefault(sweep, {})[name] = {"ece": ece, "rounds": total, "bins": table}
     return out
 
 
@@ -326,6 +417,8 @@ def main():
             jobs += [(a, "monitoring", level, s, VERIFIERS) for s in range(args.seeds)]
         for level in ADVERSARIAL_LEVELS:
             jobs += [(a, "adversarial", level, s, VERIFIERS) for s in range(args.seeds)]
+        for level in CLUSTERED_LEVELS:
+            jobs += [(a, "clustered", level, s, VERIFIERS) for s in range(args.seeds)]
     print(f"Main sweeps: {len(jobs)} networks across {len(args.archetypes)} network types, "
           f"{args.workers} worker(s)")
     rows, calibration = run_jobs(jobs, args.workers)
@@ -337,7 +430,8 @@ def main():
 
     if not args.skip_ablation:
         n_ab = args.ablation_seeds or args.seeds
-        conditions = [("monitoring", 0.5), ("adversarial", 0.2), ("adversarial", 0.4)]
+        conditions = [("monitoring", 0.5), ("adversarial", 0.2), ("adversarial", 0.4),
+                      ("clustered", 0.2)]
         ab_jobs = [(a, sw, lv, s, ABLATION) for a in args.archetypes
                    for sw, lv in conditions for s in range(n_ab)]
         print(f"Ablation: {len(ab_jobs)} networks")

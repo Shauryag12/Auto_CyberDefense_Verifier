@@ -2,7 +2,7 @@
 
 A single hand-built network can be arranged to flatter the verifier. This
 experiment answers the general question with real numbers: it generates
-about 2,400 networks of six different kinds, gives every verifier an
+about 3,300 networks of six different kinds, gives every verifier an
 incomplete map of each one, asks them all to judge the same actions, and
 grades every answer against the truth.
 
@@ -37,83 +37,123 @@ decides which monitoring tool could notice them.
 There are two sweeps, run on every network type, with 25 networks per point:
 
 - **Realistic:** the share of well-monitored hosts drops from 100% to 40%.
-- **Adversarial:** monitoring stays at 100%, but 0–50% of the map is deleted
-  at random, so things go missing even on well-monitored hosts.
+- **Random map loss:** monitoring stays at 100%, but 0–50% of the map is
+  deleted at random, so things go missing even on well-monitored hosts.
+- **Clumped map loss:** the same amount of loss, but whole groups of
+  same-type hosts lose their records at once, the way a broken log pipeline
+  or a failed import loses data in practice. This one is hard for the peer
+  check: when every web server loses the same records, they still look
+  like each other.
 
-## The four verifiers
+## The verifiers
 
 - **Naive** trusts the map.
 - **Cautious** has the same uncertainty checks as Aware, but can't re-scan.
 - **Aware v1** is the first design. Its doubt comes only from monitoring
   coverage, so it can't doubt a well-monitored host.
-- **Aware (current)** adds three fixes so it can:
+- **Aware (current)** adds two fixes so it can, plus a calibrated score:
   1. **Peer check.** Hosts that do the same job usually have the same
      relationships. If most of a host's peers need DNS and this one doesn't
      on the map, the map is probably missing something.
   2. **Learned miss rate.** Every re-scan of a host the map claimed to know
      well is a test of the map. If those scans keep finding surprises, trust
-     the whole map less. The first five approvals each spot-check their
-     target, so there is something to learn from.
-  3. **Spot check.** Before approving a high-risk action, take one fresh
-     look at the host it acts on.
+     the whole map less. The first five approvals each audit their target,
+     so there is something to learn from.
+  3. **Calibrated confidence** (`verifier/calibration.py`). The raw score is
+     turned into a real probability that acting on the best guess is right,
+     using a curve learned on separate training networks.
+
+An earlier version also re-checked every high-risk approval. The ablation
+showed it added nothing on top of the warm-up audits, so it was removed.
 
 ## Run it
 
 ```bash
-python -m experiment.run_experiment --seeds 25 --out experiment/results   # ~10 min on 2 cores
+python -m experiment.calibrate                                             # learn the curve (~1 min)
+python -m experiment.run_experiment --seeds 25 --out experiment/results   # ~20 min on 2 cores
 python -m experiment.plot --results experiment/results
 ```
+
+The calibration curve is trained on networks with seeds 1000 and up. The
+test networks use seeds 0–24, so the curve is never scored on its own
+training data. It is trained only on the realistic and random-loss sweeps;
+clumped loss is held back as a check on data it has never seen.
 
 For a quick check, use `--seeds 3` or `--archetypes enterprise hospital`.
 
 Outputs: `rows.csv` (one row per network and verifier), `summary.json`,
 `calibration.json`, `ablation.json`, `results_table.txt`, and charts:
-`sweep_monitoring.png`, `sweep_adversarial.png`, `by_network_*.png`,
-`calibration.png`, `ablation.png`.
+`sweep_monitoring.png`, `sweep_adversarial.png`, `sweep_clustered.png`,
+`by_network_*.png`, `calibration.png`, `ablation.png`.
 
 ## Results (25 networks per point per type; all six types pooled)
+
+About 3,300 networks in total: 2,700 in the three sweeps and 600 in the
+ablation.
 
 **Realistic sweep.** Aware stays the most accurate at every level.
 
 | Well monitored | Naive unsafe | Cautious unsafe | Aware unsafe | Cautious needless | Aware needless | Aware accuracy | Aware re-scans/action |
 | --: | --: | --: | --: | --: | --: | --: | --: |
-| 100% | 2.1% | 0.1% | 0.8% | 8.0% | 2.1% | 97.1% | 0.21 |
-| 70% | 4.3% | 0.0% | 1.3% | 8.6% | 2.4% | 96.3% | 0.26 |
-| 40% | 4.4% | 0.0% | 0.8% | 9.3% | 2.2% | 97.0% | 0.34 |
+| 100% | 2.1% | 0.1% | 0.8% | 8.0% | 2.1% | 97.1% | 0.20 |
+| 70% | 4.3% | 0.0% | 1.4% | 8.6% | 2.4% | 96.3% | 0.26 |
+| 40% | 4.4% | 0.0% | 0.9% | 9.3% | 2.2% | 96.9% | 0.33 |
 
-**Adversarial sweep.** This is where the first design fell short, and where
+**Random map loss.** This is where the first design fell short, and where
 the fixes show up.
 
 | Map hidden | Naive unsafe | Aware v1 unsafe | Aware unsafe | Cautious needless | Aware needless | Aware accuracy |
 | --: | --: | --: | --: | --: | --: | --: |
 | 10% | 3.9% | 3.1% | 1.1% | 8.0% | 2.5% | 96.4% |
-| 20% | 4.1% | 3.3% | 1.4% | 8.2% | 3.4% | 95.2% |
-| 40% | 2.8% | 3.3% | 1.7% | 9.0% | 6.1% | 92.2% |
+| 20% | 4.1% | 3.3% | 1.4% | 8.2% | 3.5% | 95.1% |
+| 40% | 2.8% | 3.3% | 1.7% | 9.0% | 6.2% | 92.0% |
 
-The current design roughly halves v1's unsafe approvals when the map has
-holes on well-monitored hosts. It also cuts needless escalations to well
-below Cautious, for about 0.15–0.2 re-scans per action. Cautious is still
-the safest on unsafe approvals (0.1–0.4%), but it escalates 8–9% of safe
-actions in every condition.
+**Clumped map loss.** Aware still makes clearly fewer dangerous mistakes
+than v1 and Naive, but the gap to v1 is smaller than with random loss.
 
-**By network type** (adversarial, 20% hidden), Aware v1 → Aware: enterprise
+| Map hidden | Naive unsafe | Aware v1 unsafe | Aware unsafe | Cautious needless | Aware needless | Aware accuracy |
+| --: | --: | --: | --: | --: | --: | --: |
+| 10% | 3.0% | 2.5% | 1.5% | 8.5% | 4.2% | 94.2% |
+| 20% | 2.9% | 2.4% | 1.6% | 8.8% | 5.1% | 93.2% |
+| 40% | 1.5% | 1.3% | 0.9% | 9.4% | 7.1% | 92.0% |
+
+In all three sweeps, Cautious approves the fewest unsafe actions
+(0.0–0.4%), but it escalates 8–9% of safe actions every time. Aware keeps
+both kinds of mistake low for 0.1–0.33 re-scans per action.
+
+**By network type** (random loss, 20% hidden), Aware v1 → Aware: enterprise
 6.5% → 1.0%, hospital 2.6% → 0.4%, manufacturing 3.0% → 1.0%, small office
-4.4% → 3.0%. There was no change for cloud (2.5% → 2.4%) or university
-(about 1% for both).
+4.4% → 3.0%. Cloud (2.5% → 2.4%) and university (about 1% for both) didn't
+change. With clumped loss (20%), cloud improves the most (3.6% → 1.7%), and
+manufacturing is about the same (0.6% → 0.8%).
 
-**Ablation** (`ablation.png`). The peer check and the learned miss rate do
-the work. Removing either one raises unsafe approvals at 20% hidden from
-1.4% to 1.8%. At 40% hidden, removing the learned miss rate raises it from
-1.7% to 2.2%, while removing the peer check makes no clear difference (1.5%). The separate high-risk spot check added nothing
-measurable on top of the warm-up audits, because they already scan the
-same hosts. It can be dropped or redesigned.
+**Ablation** (`ablation.png`). The learned miss rate does most of the work.
+Removing it raises unsafe approvals from 1.4% to 2.7% at 20% random loss,
+from 1.7% to 3.0% at 40%, and from 1.6% to 2.3% with clumped loss. The peer
+check helps a little with random loss (1.8% → 1.4% at 20%) and not at all
+with clumped loss (1.6% either way), as expected, since there the peers
+lose the same records.
 
-**Calibration** (`calibration.png`). This is measured only on decisions
-where confidence actually decided the outcome. The score is strongly
-*under*confident: decisions made at confidence below 0.5 were right 79–100%
-of the time, giving an expected calibration error of about 0.73. The verifier
-is more careful than it needs to be, so a calibrated score could approve
-more safe actions without adding risk. That's the next step.
+**Calibration** (`calibration.png`). Calibration is measured on the rounds
+where the verifier's three pictures disagreed, which is the only time
+confidence is used. The question is whether, when it says X% sure, its best
+guess is right X% of the time.
+
+- **The raw score is far off,** with an average error of 0.43–0.58. It ranks
+  situations sensibly (a higher score means more often right), but the
+  numbers themselves mean little.
+- **The calibrated score is honest on average,** with an error of 0.04 on
+  the realistic sweep and 0.05 on random loss. On clumped loss, which it
+  never trained on, the error is 0.10.
+- **It is still too confident at the top when the map has holes.** With
+  random or clumped loss, rounds where it says about 85% sure were right
+  only about 60% of the time.
+- **Calibration did not change the decisions.** Unsafe and needless rates
+  are within 0.1 point of the uncalibrated version. When the pictures
+  disagree, the best guess is right only about 60% of the time, so
+  escalating there is usually the right call. (An earlier write-up said the
+  score was "too modest" and escalated too much. That came from counting
+  escalations as correct and was wrong.)
 
 ## Things the results show that aren't about Aware
 
@@ -135,6 +175,6 @@ more safe actions without adding risk. That's the next step.
   networks.
 - Re-scans are simulated: instant and always correct. The re-scan counts
   are a lower bound on real-world cost.
-- The adversarial sweep deletes relationships at random. Real data loss is
-  usually clustered (one broken log pipeline, one failed import), which may
-  be easier or harder to detect.
+- The clumped-loss sweep groups loss by host type. Real outages can also
+  follow other lines (a subnet, a monitoring vendor, a time window), which
+  aren't tested yet.
