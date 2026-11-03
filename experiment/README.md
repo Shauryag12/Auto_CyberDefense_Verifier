@@ -155,6 +155,57 @@ guess is right X% of the time.
   score was "too modest" and escalated too much. That came from counting
   escalations as correct and was wrong.)
 
+## Compared with existing approaches (Weekly Report 3)
+
+`verifier/baselines.py` rebuilds the decision logic of five approaches from
+the related work and runs them on exactly the same networks and actions
+(`python -m experiment.run_experiment --verifiers naive aware_cal voscus unity cipher morpheus`,
+then `python -m experiment.plot_baselines`). None of them publish runnable
+code, so these are re-creations of how each one *decides*, built on our own
+map and graph code. Charts and the full table are in `results_baselines/`.
+
+| Approach (as rebuilt) | What it checks | Unsafe % | Harmful % | Needless % |
+| --- | --- | --- | --- | --- |
+| Permission gate (Databricks-style) | is the agent allowed? | 81.0 | 8.12 | 0.0 |
+| Blast radius + policy (Voscus-style) | what might break | 73.7 | 1.21 | 0.0 |
+| Map simulation (Stream-style, = old Naive) | breaks + stops attacker, trusts map | 4.4 | 0.14 | 6.5 |
+| Risk triage (CIPHER-A-style) | as above + asset risk and urgency | 3.7 | 0.14 | 6.7 |
+| Evidence labels (D3 Morpheus-style) | as above + won't approve on weak evidence | 0.6 | 0.00 | 9.0 |
+| **Ours** | as above + asks whether the unknowns matter, re-scans | 0.9 | 0.00 | 2.2 |
+
+(Realistic sweep, 60% of hosts poorly monitored, all six network types.
+"Harmful" is the narrower kind of unsafe: the action really breaks a
+critical service or protected host, rather than just not stopping the
+attacker.)
+
+What it shows:
+
+- **Gates that don't model the attack approve almost everything.** Most
+  proposed actions don't stop the attacker, and a permission or blast-radius
+  check can't tell. That is outside what those tools were built for, so the
+  fairer number for them is "harmful", where Voscus-style does reasonably
+  (about 1%, rising to 5% as the map loses data) and a pure permission check
+  does not (8%).
+- **Trusting the map is the main source of risk.** Stream-style and
+  CIPHER-A-style both rely on the map being complete. CIPHER-A's risk
+  weighting removes a little of the danger but not the cause, because its
+  caution follows how important the asset is, not how much is known.
+- **Evidence labels are the strongest existing idea, and match us on
+  safety.** Morpheus-style is as safe as ours, and slightly safer at full
+  monitoring (0.6% vs 0.8%). Its cost is caution: it holds back any action
+  near weak evidence, whether or not that evidence could change the answer,
+  and it never gathers more. It escalates 3-4x as many safe actions as ours
+  on the realistic sweep, and under map loss it lets a few harmful actions
+  through (up to 0.4%) where ours lets through almost none (at most 0.06%).
+- **So the honest claim is**: same safety as the best existing approach,
+  with far fewer needless escalations, and the best accuracy in every
+  condition tested.
+
+Caveats: CIPHER-A uses an LLM to imagine outcomes; our version uses the map
+instead, which if anything flatters it. The thresholds in each re-creation
+(risk cut-off, what counts as "confirmed") use the same policy settings as
+our verifier and were not tuned for or against any approach.
+
 ## Things the results show that aren't about Aware
 
 - **When the threat itself is invisible, no verifier can confirm a fix.** In

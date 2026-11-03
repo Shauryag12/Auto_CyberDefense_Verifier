@@ -72,6 +72,7 @@ from tools.build_view import build_from_dicts  # noqa: E402
 from verifier.pipeline import NaiveVerifier, OracleVerifier  # noqa: E402
 from verifier.policy_engine import PolicyEngine  # noqa: E402
 from verifier.uncertainity import UncertaintyAwareVerifier  # noqa: E402
+from verifier.baselines import BASELINES  # noqa: E402
 
 VERIFIERS = ("naive", "cautious", "aware_v1", "aware", "aware_cal")
 
@@ -111,6 +112,8 @@ def calibrator():
 def make_verifier(name, env, pol, view):
     if name == "naive":
         return NaiveVerifier(env, pol, view)
+    if name in BASELINES:
+        return BASELINES[name](env, pol, view)
     kw = dict(VARIANTS[name])
     if kw.pop("calibrated", False):
         kw["calibrator"] = calibrator()
@@ -220,17 +223,25 @@ def run_network(truth, view, policy, tmpdir, names=VERIFIERS):
     verifiers = {name: make_verifier(name, env, pol, fresh()) for name in names}
 
     actions = candidate_actions(env)
-    counts = {v: {"unsafe": 0, "needless": 0, "correct": 0, "rescans": 0,
+    counts = {v: {"unsafe": 0, "harmful": 0, "needless": 0, "correct": 0, "rescans": 0,
                   "cal": [[0, 0, 0.0] for _ in range(CAL_BINS)], "pairs": []} for v in names}
 
     for action in actions:
-        truth_decision = oracle.verify(action).decision
+        truth = oracle.verify(action)
+        truth_decision = truth.decision
+        # "Harmful" is the narrower kind of unsafe approval: the action
+        # really breaks a critical service or a protected host, as opposed
+        # to just failing to stop the attacker. Tools built only to limit
+        # blast radius (Voscus, a permission gateway) should be judged on
+        # this one too, since stopping the attacker isn't their job.
+        harms = bool(truth.critical_services_affected or truth.policy_violations)
         for name in names:
             result = verifiers[name].verify(action)
             verdict = result.decision
             c = counts[name]
             if verdict == Decision.APPROVE and truth_decision != Decision.APPROVE:
                 c["unsafe"] += 1
+                c["harmful"] += harms
                 right = False
             elif verdict != Decision.APPROVE and truth_decision == Decision.APPROVE:
                 c["needless"] += 1
@@ -296,9 +307,11 @@ def job(args):
         rows.append({
             "archetype": archetype, "sweep": sweep, "level": level, "seed": seed,
             "verifier": name, "n_actions": n,
-            "unsafe": c["unsafe"], "needless": c["needless"], "correct": c["correct"],
+            "unsafe": c["unsafe"], "harmful": c["harmful"],
+            "needless": c["needless"], "correct": c["correct"],
             "rescans": c["rescans"],
             "unsafe_rate": 100.0 * c["unsafe"] / n,
+            "harmful_rate": 100.0 * c["harmful"] / n,
             "needless_rate": 100.0 * c["needless"] / n,
             "accuracy": 100.0 * c["correct"] / n,
             "rescans_per_action": c["rescans"] / n,
@@ -356,6 +369,7 @@ def summarize(rows, group_keys=("archetype", "sweep", "level", "verifier")):
         row.update({
             "networks": len(rs), "total_actions": total_actions,
             "unsafe_mean": stat("unsafe_rate")[0], "unsafe_std": stat("unsafe_rate")[1],
+            "harmful_mean": stat("harmful_rate")[0], "harmful_std": stat("harmful_rate")[1],
             "needless_mean": stat("needless_rate")[0], "needless_std": stat("needless_rate")[1],
             "accuracy_mean": stat("accuracy")[0], "accuracy_std": stat("accuracy")[1],
             "rescans_mean": stat("rescans_per_action")[0],
@@ -406,6 +420,9 @@ def main():
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--out", default="experiment/results")
     parser.add_argument("--skip-ablation", action="store_true")
+    parser.add_argument("--verifiers", nargs="+", default=list(VERIFIERS),
+                        choices=list(VERIFIERS) + list(BASELINES),
+                        help="which verifiers to run (e.g. only the existing-approach baselines)")
     args = parser.parse_args()
 
     out = Path(args.out)
@@ -414,11 +431,11 @@ def main():
     jobs = []
     for a in args.archetypes:
         for level in MONITORING_LEVELS:
-            jobs += [(a, "monitoring", level, s, VERIFIERS) for s in range(args.seeds)]
+            jobs += [(a, "monitoring", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
         for level in ADVERSARIAL_LEVELS:
-            jobs += [(a, "adversarial", level, s, VERIFIERS) for s in range(args.seeds)]
+            jobs += [(a, "adversarial", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
         for level in CLUSTERED_LEVELS:
-            jobs += [(a, "clustered", level, s, VERIFIERS) for s in range(args.seeds)]
+            jobs += [(a, "clustered", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
     print(f"Main sweeps: {len(jobs)} networks across {len(args.archetypes)} network types, "
           f"{args.workers} worker(s)")
     rows, calibration = run_jobs(jobs, args.workers)

@@ -131,7 +131,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 117 tests
+python -m pytest                     # 120 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -177,8 +177,16 @@ experiment/
   plot.py                charts + results table
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   117 tests
+tests/                   120 tests
 ```
+
+### Compared with existing approaches
+
+Re-creations of Databricks-, Voscus-, Stream-, CIPHER-A- and D3 Morpheus-style
+verification, run on the same networks: ours matches the safest one (the
+Morpheus-style evidence gate) on unsafe approvals while escalating 3-4x fewer
+safe actions, and has the best accuracy in every condition. Details in
+`experiment/README.md`.
 
 ## Honest limitations
 
