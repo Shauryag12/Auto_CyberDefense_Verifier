@@ -1,0 +1,11 @@
+# Separate environment for the CAGE Challenge 2 experiment (Python 3.10 or 3.11).
+# CybORG itself is installed from its repository (see cage/README.md).
+numpy<2
+gym==0.26.2
+networkx
+pyyaml
+paramiko
+prettytable
+docutils
+matplotlib
+pytest
