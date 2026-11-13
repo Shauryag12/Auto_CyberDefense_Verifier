@@ -131,7 +131,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 127 tests
+python -m pytest                     # 133 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -175,9 +175,10 @@ experiment/
   calibrate.py           learns the confidence calibration curve
   run_experiment.py      sweeps, ablation, calibration
   plot.py                charts + results table
+cage4/                   the verifier on CybORG CAGE Challenge 4 (separate env, see cage4/README.md)
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   127 tests
+tests/                   133 tests
 ```
 
 ### Compared with existing approaches
@@ -212,6 +213,6 @@ safe actions, and has the best accuracy in every condition. Details in
 - [x] CAGE: agent reproduces its published score on the leaderboard-era simulator; stricter urgency rule
 - [x] Imperfect re-scans, significance tests, sensitivity analysis (experiment/README.md)
 - [x] MulVAL, a real attack-graph tool, as a baseline (needs SWI-Prolog)
-- [ ] CAGE Challenge 4: bigger networks, traffic-blocking actions
+- [x] CAGE Challenge 4: PUNCH's 4th-place agent, gating Restores and zone blocks (cage4/)
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import
