@@ -206,6 +206,45 @@ instead, which if anything flatters it. The thresholds in each re-creation
 (risk cut-off, what counts as "confirmed") use the same policy settings as
 our verifier and were not tuned for or against any approach.
 
+## A real tool as a baseline: MulVAL (`verifier/mulval_baseline.py`)
+
+The other existing approaches are re-creations. MulVAL (Ou, Govindavajhala
+and Appel, USENIX Security 2005) is a widely used attack-graph tool, so we
+ran it unchanged: its own rule file (`kb/interaction_rules.P` from
+github.com/risksense/mulval, GPL-3.0), converted clause for clause by
+`verifier/mulval/convert.pl` so SWI-Prolog can load it (XSB, MulVAL's usual
+engine, wasn't installable here). On MulVAL's 3-host test case it gives the
+published result (a test checks this).
+
+Each observed attack edge u -> v becomes network access from u to a
+remotely exploitable service on v, the standard MulVAL encoding. MulVAL
+says what the attacker can reach; an action is approved if the target is
+reachable before it and not after.
+
+- **mulval:** MulVAL alone, as it is used for hardening.
+- **mulval_impact:** MulVAL plus the service-impact check from our map.
+
+At 60% of hosts poorly monitored (150 networks, paired with ours):
+
+| | Unsafe % | Harmful % | Needless % |
+| --- | --- | --- | --- |
+| MulVAL alone | 5.58 | 1.18 | 6.54 |
+| MulVAL + impact check | 4.41 | 0.14 | 6.54 |
+| Map simulation (Stream style, our re-creation) | 4.41 | 0.14 | 6.54 |
+| **Ours** | 0.86 | 0.00 | 2.23 |
+
+- **MulVAL plus the impact check makes exactly the same approve/hold
+  call as our map-simulation baseline on every action of all 2,700
+  networks.** So that baseline is not a weak home-made stand-in: a real,
+  published tool reaches the same answers from the same map.
+- **MulVAL alone approves actions that break critical services** (1.2% to
+  2.1% harmful approvals), because it models attack paths, not services.
+- **Ours vs MulVAL + impact**, paired: needless escalations lower in every
+  condition (p < 10^-8) and harmful approvals lower (p ≤ 0.03). Unsafe
+  approvals are lower under poor monitoring and 20% random loss
+  (p ≤ 0.001), but not significantly under clumped loss (p = 0.23).
+  Full results: `results_mulval/`.
+
 ## Are the differences real? (`stats.py`)
 
 Each comparison is paired: our verifier and the other one on the same
@@ -274,17 +313,24 @@ rerun (3 conditions x 6 network types x 10 networks).
 
 The ranking never changes, and our numbers move by at most 0.15 points.
 
-**One finding to take seriously: the confidence bar does nothing.** Moving
-every risk level's required confidence by ±0.05, or even ±0.3, changes no
-decision. When the three pictures disagree, the confidence score is below
-0.3 in 94% of cases and never reaches 0.6, so it never clears a bar
-(0.6 / 0.75 / 0.9). Every disagreement goes to a re-scan or a human. The
-score multiplies the certainty of every claim near the action, so it
-shrinks as the neighbourhood grows. In practice the verifier works as "if
-the pictures agree, decide; if not, re-scan until they do, or escalate".
-The confidence score's real use today is the calibrated number reported
-to the analyst, not the decision. Making it matter (for example, scoring
-only the claims the pictures disagree about) is open work.
+**What the confidence bar does.** For the raw score (the uncalibrated
+"aware" used above) the bar does nothing: when the three pictures
+disagree, the raw score is below 0.3 in 94% of cases and never clears a
+bar, so moving the bars by ±0.05 or even ±0.3 changes no decision. The
+calibrated verifier we report is different: its score clears the low-risk
+bar (0.6) in 49% of disagreements and the medium bar (0.75) in 3%. Moving
+its bars by ±0.1 shifts unsafe approvals by at most 0.1 points and needless
+escalations by at most 0.35, because most disagreements end up re-scanned
+either way.
+
+Why the raw score is so low: in a typical disagreement about 5 poorly
+watched hosts are involved, with a median trust of 0.09, and the score
+treats each as near-certain to hide something. In reality a re-scan of
+such a host finds something new 48% of the time, and the best-guess
+picture is right 61% of the time when the pictures disagree. We tried
+scoring only the claims the pictures disagree about; decisions were
+identical, because the blind spots, not the agreed-on claims, drive the
+score. Calibration is what turns it into a usable number.
 
 ## Things the results show that aren't about Aware
 

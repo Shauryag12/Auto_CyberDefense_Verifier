@@ -160,7 +160,11 @@ class MorpheusStyle:
         return result
 
 
+from verifier.mulval_baseline import MulvalImpactStyle, MulvalStyle  # noqa: E402
+
 BASELINES = {
+    "mulval": MulvalStyle,
+    "mulval_impact": MulvalImpactStyle,
     "voscus": VoscusStyle,
     "unity": UnityGatewayStyle,
     "cipher": CipherAStyle,
