@@ -131,7 +131,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 120 tests
+python -m pytest                     # 122 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -177,7 +177,7 @@ experiment/
   plot.py                charts + results table
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   120 tests
+tests/                   122 tests
 ```
 
 ### Compared with existing approaches
@@ -208,6 +208,7 @@ safe actions, and has the best accuracy in every condition. Details in
 - [x] Calibrate the confidence score (isotonic, trained on separate networks)
 - [x] Clumped map loss (whole groups of similar hosts losing records)
 - [x] Public simulator: CybORG CAGE Challenge 2 with the winning trained agent (cage/)
+- [x] CAGE: agent reproduces its published score on the leaderboard-era simulator; stricter urgency rule
 - [ ] CAGE Challenge 4: bigger networks, traffic-blocking actions
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import

@@ -77,3 +77,35 @@ def test_cardiff_weights_load_without_pytorch():
     assert sd["actor.4.weight"].shape == (36, 64)
     p = ActorNumpy(sd).probs(np.zeros(62, dtype=np.float32))
     assert abs(p.sum() - 1) < 1e-5 and p.shape == (36,)
+
+
+def _workstation_compromised(v):
+    b = v.beliefs
+    b.step = 20
+    b.hosts["User1"].shown, b.hosts["User1"].exploit_step = "User", 15
+
+
+def test_a_compromised_neighbour_alone_is_not_urgent():
+    # A workstation next to Enterprise1 is compromised, but Enterprise1 itself
+    # looks clean and has been for a long time. The worst case still says it
+    # might be taken (the attacker is next door), so the pictures disagree.
+    # The verifier should weigh its confidence, not wave the Restore through
+    # as "urgent": B_line nearly always holds a workstation, so treating that
+    # as urgency approved Restores that did nothing.
+    strict = CageVerifier("aware")
+    _workstation_compromised(strict)
+    assert strict.verify(restore("Enterprise1")).decision == Decision.REJECT
+
+    old = CageVerifier("aware", strict_urgency=False)
+    _workstation_compromised(old)
+    assert old.verify(restore("Enterprise1")).decision == Decision.APPROVE
+
+
+def test_one_hop_from_the_server_is_always_urgent():
+    v = CageVerifier("aware")
+    _workstation_compromised(v)
+    # Enterprise2 looks clean, but Enterprise1 next to it is compromised.
+    # One step from the server there's no time to check first.
+    v.beliefs.hosts["Enterprise1"].shown, v.beliefs.hosts["Enterprise1"].exploit_step = "User", 15
+    verdict = v.verify(restore("Enterprise2"))
+    assert "time-critical" in verdict.reason and verdict.decision == Decision.APPROVE

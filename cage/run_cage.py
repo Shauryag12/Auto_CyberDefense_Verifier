@@ -110,7 +110,12 @@ def oracle_for(env, action, remove_idx):
 
 
 def fallback(agent, actions, blocked_action, check, tries=3):
-    """Ask the agent for its next-best choice until one is allowed."""
+    """Ask the agent for its next-best choice until one is allowed.
+
+    The next-best choice is often another Restore. We tried banning that
+    (the Cardiff agent's own evaluation policy never falls back to a
+    Restore) and the score collapsed: those substitute Restores are mostly
+    the right call, e.g. restoring the host the attacker actually holds."""
     blocked = {blocked_action.index}
     for _ in range(tries):
         alt = actions[agent.alternative(blocked)]
@@ -155,7 +160,9 @@ def run_episode(red, mode, steps, seed, agent_kind="cardiff"):
     remove_idx = {a.host: a.index for a in actions if a.kind == "Remove"}
 
     agent = CardiffAgent() if agent_kind == "cardiff" else FaultyAgent(actions, seed)
-    verifier = CageVerifier("aware" if mode == "oracle" else mode) if mode != "none" else None
+    verifier = CageVerifier("aware" if mode == "oracle" else mode,
+                            strict_urgency=os.environ.get("CAGE_STRICT", "1") == "1") \
+        if mode != "none" else None
     if verifier:
         verifier.beliefs.update(blue_table.info, 0)
 
@@ -163,7 +170,8 @@ def run_episode(red, mode, steps, seed, agent_kind="cardiff"):
     m = {"score": 0.0, "proposed": 0, "unsafe": 0, "needless": 0, "rescans": 0, "blocked": 0,
          "human_reviews": 0, "human_approved": 0,
          "needless_restores": 0, "failed_removes": 0, "restores": 0,
-         "critical_outage_steps": 0, "opserver_lost_steps": 0}
+         "critical_outage_steps": 0, "opserver_lost_steps": 0, "substitute_restores": 0,
+         "needless_critical_outages": 0}
 
     for t in range(1, steps + 1):
         proposed = actions[agent.get_action(obs)]
@@ -217,10 +225,19 @@ def run_episode(red, mode, steps, seed, agent_kind="cardiff"):
         # What actually ran, judged against the true state.
         if run.kind == "Restore":
             m["restores"] += 1
-            if truth == Decision.REJECT:
+            # Grade the Restore that actually ran. When the verifier swapped
+            # in a different one (a fallback or the analyst's late answer),
+            # it needs its own counterfactual: the proposed action's answer
+            # says nothing about it.
+            run_truth = truth if run.index == proposed.index else oracle_for(env, run, remove_idx)
+            if run.index != proposed.index:
+                m["substitute_restores"] += 1
+            if run_truth == Decision.REJECT:
                 m["needless_restores"] += 1
             if outage(run.host)[1]:
                 m["critical_outage_steps"] += 1
+                if run_truth == Decision.REJECT:
+                    m["needless_critical_outages"] += 1
         if run.kind == "Remove" and truth_state.get(run.host) == PRIV:
             m["failed_removes"] += 1
 

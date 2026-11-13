@@ -345,8 +345,9 @@ class CageVerifier:
        aware     three pictures + confidence, re-scans with Analyse when unsure
     """
 
-    def __init__(self, mode="aware", max_rescans_per_host=1):
+    def __init__(self, mode="aware", max_rescans_per_host=1, strict_urgency=True):
         self.mode = mode
+        self.strict_urgency = strict_urgency
         self.beliefs = BeliefMap()
         self.max_rescans = max_rescans_per_host
         self.rescans_for = {}   # (action index, incident) -> re-scans spent on it
@@ -372,8 +373,16 @@ class CageVerifier:
         # Enterprise2 while the table showed nothing, and the server fell
         # that same turn). Two steps away, pause only if the attacker isn't
         # likely next door.
-        urgent = HOPS_TO_CRITICAL.get(action.host, 99) <= 1 or (
-            time_critical(action.host) and self.attacker_adjacent(action.host, possible))
+        if self.strict_urgency:
+            # Two steps out, only the host's own state makes it urgent. The
+            # first CAGE runs counted a compromised neighbour too, and since
+            # B_line almost always holds a workstation, that made nearly every
+            # enterprise Restore "urgent" and waved through Restores that did
+            # nothing (44 of 51 unneeded approvals in a 10-game diagnosis).
+            two_out = time_critical(action.host) and possible.get(action.host, NONE) != NONE
+        else:
+            two_out = time_critical(action.host) and self.attacker_adjacent(action.host, possible)
+        urgent = HOPS_TO_CRITICAL.get(action.host, 99) <= 1 or two_out
         pics = {k: judge(action, self.beliefs.picture(k), urgent)
                 for k in ("known", "possible", "worst_case")}
         decisions = {k: v[0] for k, v in pics.items()}
