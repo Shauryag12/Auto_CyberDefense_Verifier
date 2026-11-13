@@ -206,6 +206,86 @@ instead, which if anything flatters it. The thresholds in each re-creation
 (risk cut-off, what counts as "confirmed") use the same policy settings as
 our verifier and were not tuned for or against any approach.
 
+## Are the differences real? (`stats.py`)
+
+Each comparison is paired: our verifier and the other one on the same
+networks. For the average difference we give a 95% bootstrap confidence
+interval (resampling whole networks) and an exact sign test, which makes
+no assumption about the shape of the differences. Full table:
+`results_baselines/stats_table.txt`. At 60% of hosts poorly monitored
+(150 networks):
+
+| Ours vs | Unsafe approvals (points) | Needless escalations (points) |
+| --- | --- | --- |
+| Map simulation (Stream style) | -3.6 [-4.9, -2.2], p < 0.001 | -4.3 [-5.7, -3.1], p < 0.001 |
+| Risk triage (CIPHER-A style) | -2.8 [-4.0, -1.7], p < 0.001 | -4.5 [-5.8, -3.3], p < 0.001 |
+| Evidence labels (Morpheus style) | +0.2 [-0.4, +0.9], p = 1.0 | -6.7 [-8.0, -5.6], p < 0.001 |
+| Cautious (never re-scans) | +0.9 [+0.4, +1.4], p < 0.001 | -7.1 [-8.4, -5.9], p < 0.001 |
+
+- Against map-trusting approaches (Stream and CIPHER-A style), ours is
+  significantly less wasteful in every condition (p < 10^-8). It is
+  significantly safer under poor monitoring and 20% random loss
+  (p < 0.005), but not under heavy random loss or clumped loss, where the
+  sign test can't separate them (p = 0.2 to 0.8) even though ours is ahead
+  on average.
+- Against Morpheus-style, safety is statistically the same everywhere
+  (p from 0.2 to 1), and the reduction in needless escalations is
+  significant everywhere (p < 10^-17).
+- Cautious is significantly safer than ours, by about 1 point, and
+  escalates 3 to 7 points more. That is the trade-off re-scanning makes.
+
+## What if re-scans miss things? (`results_scanner/`)
+
+Re-scans used to read the true network: instant and never wrong. Now a
+re-scan finds each real relationship with probability *recall*. Anything
+it misses gets a "looked and saw nothing" observation weighted by the
+recall, instead of being deleted, and the host's trust after the scan is
+capped at the recall. We swept recall from 1.0 to 0.5 on two maps: half
+the hosts poorly monitored, and 20% of the map lost at random.
+
+![Scanner sweep](results_scanner/scanner_sweep.png)
+
+- **At realistic scanner quality (0.7 to 0.9) the advantage holds but
+  shrinks.** Needless escalations rise from 2.5% to 5.0% (poor monitoring)
+  and 3.5% to 5.6% (random loss), still below Morpheus-style (8.8% and
+  7.3%). Safety stays statistically level with Morpheus-style.
+- **Below 0.7 a scan can't earn enough trust**, because trust after a scan
+  equals the recall and the bar is 0.7. The verifier then falls back to
+  asking a human, like the cautious version: very safe (0.1% to 0.4%
+  unsafe), but no fewer escalations than the others, and it wastes about
+  2 re-scans per action. A sensible fix is to stop re-scanning when the
+  scanner can't clear the bar.
+- Scan cost is still counted, not timed. On these maps there is no clock,
+  so a re-scan's delay doesn't change the outcome. CAGE is where delay is
+  tested (see `cage/README.md`).
+
+## Do the results depend on the settings? (`results_sensitivity/`)
+
+Each hand-picked setting was moved one at a time and the main comparison
+rerun (3 conditions x 6 network types x 10 networks).
+
+| Setting | Ours unsafe % | Ours needless % | Morpheus-style unsafe % | Morpheus-style needless % |
+| --- | --- | --- | --- | --- |
+| Default | 1.16 | 3.55 | 1.48 | 7.75 |
+| Coverage bar 0.6 / 0.8 | 1.16 / 1.01 | 3.52 / 3.39 | 1.48 | 7.75 |
+| Known-edge bar 0.6 / 0.8 | 1.16 / 1.16 | 3.55 / 3.59 | 1.48 / 0.62 | 7.75 / 8.30 |
+| Evidence half-life 15 / 60 days | 1.01 / 1.15 | 3.41 / 3.51 | 0.62 / 1.48 | 8.30 / 7.75 |
+| Confidence bar -0.05 / +0.05 | 1.16 / 1.16 | 3.55 / 3.55 | 1.48 | 7.75 |
+
+The ranking never changes, and our numbers move by at most 0.15 points.
+
+**One finding to take seriously: the confidence bar does nothing.** Moving
+every risk level's required confidence by ±0.05, or even ±0.3, changes no
+decision. When the three pictures disagree, the confidence score is below
+0.3 in 94% of cases and never reaches 0.6, so it never clears a bar
+(0.6 / 0.75 / 0.9). Every disagreement goes to a re-scan or a human. The
+score multiplies the certainty of every claim near the action, so it
+shrinks as the neighbourhood grows. In practice the verifier works as "if
+the pictures agree, decide; if not, re-scan until they do, or escalate".
+The confidence score's real use today is the calibrated number reported
+to the analyst, not the decision. Making it matter (for example, scoring
+only the claims the pictures disagree about) is open work.
+
 ## Things the results show that aren't about Aware
 
 - **When the threat itself is invisible, no verifier can confirm a fix.** In
@@ -224,8 +304,8 @@ our verifier and were not tuned for or against any approach.
 - The networks are generated from six hand-designed templates based on how
   those organisations are typically built. They are not copies of real
   networks.
-- Re-scans are simulated: instant and always correct. The re-scan counts
-  are a lower bound on real-world cost.
+- Re-scans are simulated from the true network. Their accuracy is now
+  varied (scanner sweep), but their delay is not modelled on these maps.
 - The clumped-loss sweep groups loss by host type. Real outages can also
   follow other lines (a subnet, a monitoring vendor, a time window), which
   aren't tested yet.

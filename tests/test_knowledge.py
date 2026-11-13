@@ -79,3 +79,36 @@ def test_copy_is_independent(view, environment):
     clone = view.copy()
     clone.probe("employee_pc", environment)
     assert ("dependency", ("payroll_export", ("employee_pc",))) not in view.claims
+
+
+# --- Imperfect re-scans -------------------------------------------------
+
+class _NeverSees:
+    """A scanner rng whose every draw misses."""
+
+    def random(self):
+        return 1.0
+
+
+def test_an_imperfect_scan_only_earns_as_much_trust_as_the_scanner(view, environment):
+    view.set_scanner(0.6, _NeverSees())
+    view.probe("employee_pc", environment)
+    assert view.host_coverage("employee_pc") == pytest.approx(0.6)
+
+
+def test_an_imperfect_scan_can_miss_a_hidden_relationship(view, environment):
+    view.set_scanner(0.6, _NeverSees())
+    result = view.probe("employee_pc", environment)
+    assert result["found"] == []
+    assert ("dependency", ("payroll_export", ("employee_pc",))) not in view.claims
+
+
+def test_a_miss_weakens_a_claim_instead_of_deleting_it(view, environment):
+    # A real relationship the scan failed to see stays on the map, just
+    # less believed: an imperfect scanner's silence isn't proof.
+    key = ("dependency", ("app_server_1", ("database",)))
+    before = view.claim_confidence(view.claims[key])
+    view.set_scanner(0.6, _NeverSees())
+    view.probe("app_server_1", environment)
+    assert key in view.claims
+    assert view.claim_confidence(view.claims[key]) < before

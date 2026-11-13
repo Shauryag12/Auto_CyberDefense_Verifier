@@ -92,6 +92,11 @@ ABLATION = ("aware_v1", "aware_no_peer", "aware_no_learn", "aware")
 MONITORING_LEVELS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 ADVERSARIAL_LEVELS = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
 CLUSTERED_LEVELS = [0.1, 0.2, 0.3, 0.4, 0.5]
+# Scanner sweeps: re-scans find each real relationship with this chance.
+# Run on two maps that need re-scanning: half the hosts poorly monitored,
+# and 20% of the map lost at random.
+SCANNER_LEVELS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]
+SCANNER_BASES = {"scanner": ("monitoring", 0.5), "scanner_loss": ("adversarial", 0.2)}
 CAL_BINS = 10
 CALIBRATION_MAP = ROOT / "data" / "calibration.json"
 _calibrator = None
@@ -212,12 +217,16 @@ def candidate_actions(env):
     return actions
 
 
-def run_network(truth, view, policy, tmpdir, names=VERIFIERS):
+def run_network(truth, view, policy, tmpdir, names=VERIFIERS, scan_recall=1.0, seed=0):
     """Per-verifier counts (and calibration pairs) for one network."""
     env, pol, view_path = load_setup(truth, view, tmpdir, policy)
 
     def fresh():
-        return KnowledgeView.from_file(env, view_path)
+        v = KnowledgeView.from_file(env, view_path)
+        # Every verifier gets its own scanner with the same seed, so they
+        # face the same luck with the same choices.
+        v.set_scanner(scan_recall, random.Random(seed))
+        return v
 
     oracle = OracleVerifier(env, pol)
     verifiers = {name: make_verifier(name, env, pol, fresh()) for name in names}
@@ -278,7 +287,36 @@ def run_network(truth, view, policy, tmpdir, names=VERIFIERS):
 # Jobs (one network each, so they can run in parallel)
 # ---------------------------------------------------------------------------
 
+def apply_overrides(policy, view):
+    """Sensitivity runs change one setting at a time, passed in the
+    ACDV_OVERRIDES environment variable as JSON (so worker processes see it
+    too). Keys: coverage_threshold, known_edge_threshold, half_life_days,
+    min_confidence_shift (added to every risk level's min_confidence)."""
+    o = json.loads(os.environ.get("ACDV_OVERRIDES", "{}"))
+    if not o:
+        return policy, view
+    policy = json.loads(json.dumps(policy))
+    u = policy.setdefault("uncertainty", {})
+    for k in ("coverage_threshold", "known_edge_threshold"):
+        if k in o:
+            u[k] = o[k]
+    if "min_confidence_shift" in o:
+        for lv in u.get("risk_levels", {}).values():
+            lv["min_confidence"] = min(0.99, lv["min_confidence"] + o["min_confidence_shift"])
+    if "half_life_days" in o:
+        view = dict(view, half_life_days=o["half_life_days"])
+    return policy, view
+
+
 def make_network(archetype, sweep, level, seed):
+    truth, view, policy = _make_network(archetype, sweep, level, seed)
+    policy, view = apply_overrides(policy, view)
+    return truth, view, policy
+
+
+def _make_network(archetype, sweep, level, seed):
+    if sweep in SCANNER_BASES:   # same map as the base sweep; only the scanner changes
+        return _make_network(archetype, *SCANNER_BASES[sweep], seed)
     rng = random.Random(10_000 * seed + int(level * 100))
     if sweep == "monitoring":
         truth, obs, policy = build_network(archetype, seed, visibility=level)
@@ -298,7 +336,9 @@ def job(args):
     archetype, sweep, level, seed, names = args
     truth, view, policy = make_network(archetype, sweep, level, seed)
     with tempfile.TemporaryDirectory() as tmp:
-        counts = run_network(truth, view, policy, tmp, names)
+        recall = level if sweep in SCANNER_BASES else 1.0
+        counts = run_network(truth, view, policy, tmp, names, scan_recall=recall,
+                             seed=99_991 * seed + int(level * 100))
 
     rows, cal = [], {}
     for name in names:
@@ -420,6 +460,9 @@ def main():
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--out", default="experiment/results")
     parser.add_argument("--skip-ablation", action="store_true")
+    parser.add_argument("--sweeps", nargs="+",
+                        default=["monitoring", "adversarial", "clustered"],
+                        choices=["monitoring", "adversarial", "clustered"] + list(SCANNER_BASES))
     parser.add_argument("--verifiers", nargs="+", default=list(VERIFIERS),
                         choices=list(VERIFIERS) + list(BASELINES),
                         help="which verifiers to run (e.g. only the existing-approach baselines)")
@@ -429,13 +472,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     jobs = []
+    levels = {"monitoring": MONITORING_LEVELS, "adversarial": ADVERSARIAL_LEVELS,
+              "clustered": CLUSTERED_LEVELS, **{k: SCANNER_LEVELS for k in SCANNER_BASES}}
     for a in args.archetypes:
-        for level in MONITORING_LEVELS:
-            jobs += [(a, "monitoring", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
-        for level in ADVERSARIAL_LEVELS:
-            jobs += [(a, "adversarial", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
-        for level in CLUSTERED_LEVELS:
-            jobs += [(a, "clustered", level, s, tuple(args.verifiers)) for s in range(args.seeds)]
+        for sweep in args.sweeps:
+            jobs += [(a, sweep, level, s, tuple(args.verifiers))
+                     for level in levels[sweep] for s in range(args.seeds)]
     print(f"Main sweeps: {len(jobs)} networks across {len(args.archetypes)} network types, "
           f"{args.workers} worker(s)")
     rows, calibration = run_jobs(jobs, args.workers)

@@ -1,0 +1,128 @@
+Ours minus other, per network (negative = ours lower). Unsafe and needless in
+percentage points, accuracy in points. 95% bootstrap CI; exact sign test.
+
+=== monitoring 0.4 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -3.55  [ -4.93,  -2.21]         41 / 11          3.6e-05
+naive     needless_rate    -4.31  [ -5.65,  -3.09]         56 / 4           9.1e-13
+naive     accuracy          7.86  [  6.31,   9.44]         89 / 9           1.1e-17
+cautious  unsafe_rate       0.86  [  0.43,   1.37]          0 / 16          3.1e-05
+cautious  needless_rate    -7.11  [ -8.35,  -5.94]        127 / 0           1.2e-38
+cautious  accuracy          6.26  [  4.95,   7.60]        115 / 12          2.8e-22
+morpheus  unsafe_rate       0.21  [ -0.40,   0.85]         15 / 14                1
+morpheus  needless_rate    -6.73  [ -7.99,  -5.56]        117 / 0           1.2e-35
+morpheus  accuracy          6.52  [  5.16,   7.93]        110 / 10          1.9e-22
+cipher    unsafe_rate      -2.81  [ -3.97,  -1.68]         41 / 11          3.6e-05
+cipher    needless_rate    -4.50  [ -5.78,  -3.33]         59 / 0           3.5e-18
+cipher    accuracy          7.32  [  5.87,   8.81]         89 / 8             2e-18
+voscus    unsafe_rate     -72.86  [-74.49, -71.21]        150 / 0           1.4e-45
+voscus    needless_rate     2.23  [  1.35,   3.21]          0 / 36          2.9e-11
+voscus    accuracy         70.64  [ 68.73,  72.51]        150 / 0           1.4e-45
+unity     unsafe_rate     -80.11  [-81.83, -78.32]        150 / 0           1.4e-45
+unity     needless_rate     2.23  [  1.38,   3.17]          0 / 36          2.9e-11
+unity     accuracy         77.89  [ 75.73,  79.96]        150 / 0           1.4e-45
+
+=== monitoring 0.6 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -2.85  [ -4.07,  -1.67]         39 / 10          3.8e-05
+naive     needless_rate    -3.54  [ -4.80,  -2.40]         43 / 5           1.4e-08
+naive     accuracy          6.39  [  4.99,   7.90]         73 / 10          5.8e-13
+cautious  unsafe_rate       1.23  [  0.63,   1.93]          2 / 20          0.00012
+cautious  needless_rate    -6.70  [ -7.95,  -5.54]        116 / 0           2.4e-35
+cautious  accuracy          5.47  [  4.09,   6.90]        100 / 14          3.5e-17
+morpheus  unsafe_rate      -0.04  [ -0.95,   0.93]         23 / 19             0.64
+morpheus  needless_rate    -6.20  [ -7.46,  -5.00]        103 / 3           4.9e-27
+morpheus  accuracy          6.23  [  4.72,   7.78]         98 / 15          4.1e-16
+cipher    unsafe_rate      -2.14  [ -3.17,  -1.13]         39 / 11            9e-05
+cipher    needless_rate    -3.87  [ -5.09,  -2.69]         50 / 3           5.5e-12
+cipher    accuracy          6.00  [  4.63,   7.42]         74 / 11          1.3e-12
+voscus    unsafe_rate     -72.47  [-74.10, -70.76]        150 / 0           1.4e-45
+voscus    needless_rate     2.28  [  1.43,   3.27]          0 / 32          4.7e-10
+voscus    accuracy         70.18  [ 68.31,  72.04]        150 / 0           1.4e-45
+unity     unsafe_rate     -79.65  [-81.42, -77.86]        150 / 0           1.4e-45
+unity     needless_rate     2.28  [  1.41,   3.24]          0 / 32          4.7e-10
+unity     accuracy         77.36  [ 75.18,  79.45]        150 / 0           1.4e-45
+
+=== adversarial 0.2 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -2.68  [ -3.99,  -1.43]         38 / 14           0.0012
+naive     needless_rate    -2.63  [ -3.71,  -1.70]         38 / 0           7.3e-12
+naive     accuracy          5.31  [  3.86,   6.84]         66 / 7           3.8e-13
+cautious  unsafe_rate       1.08  [  0.47,   1.72]          3 / 27          8.4e-06
+cautious  needless_rate    -4.72  [ -5.89,  -3.64]         87 / 0           1.3e-26
+cautious  accuracy          3.64  [  2.39,   4.99]         72 / 16          1.2e-09
+morpheus  unsafe_rate      -0.84  [ -1.76,   0.07]         27 / 18             0.23
+morpheus  needless_rate    -3.79  [ -4.91,  -2.77]         67 / 0           1.4e-20
+morpheus  accuracy          4.63  [  3.36,   5.93]         75 / 9           4.3e-14
+cipher    unsafe_rate      -2.10  [ -3.28,  -0.98]         36 / 15           0.0046
+cipher    needless_rate    -2.89  [ -3.98,  -1.94]         44 / 0           1.1e-13
+cipher    accuracy          4.99  [  3.65,   6.37]         67 / 8             1e-12
+voscus    unsafe_rate     -73.79  [-75.37, -72.14]        150 / 0           1.4e-45
+voscus    needless_rate     3.46  [  2.30,   4.71]          0 / 35          5.8e-11
+voscus    accuracy         70.33  [ 68.17,  72.41]        150 / 0           1.4e-45
+unity     unsafe_rate     -79.54  [-81.28, -77.72]        150 / 0           1.4e-45
+unity     needless_rate     3.46  [  2.31,   4.71]          0 / 35          5.8e-11
+unity     accuracy         76.08  [ 73.65,  78.41]        150 / 0           1.4e-45
+
+=== adversarial 0.4 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -1.12  [ -2.28,   0.03]         28 / 24             0.68
+naive     needless_rate    -1.69  [ -2.43,  -1.07]         43 / 0           2.3e-13
+naive     accuracy          2.81  [  1.69,   3.99]         51 / 13          1.9e-06
+cautious  unsafe_rate       1.49  [  0.86,   2.18]          3 / 31          7.7e-07
+cautious  needless_rate    -2.74  [ -3.62,  -1.96]         63 / 0           2.2e-19
+cautious  accuracy          1.25  [  0.28,   2.31]         44 / 20           0.0037
+morpheus  unsafe_rate      -0.32  [ -1.33,   0.68]         22 / 27             0.57
+morpheus  needless_rate    -2.30  [ -3.06,  -1.63]         58 / 0           6.9e-18
+morpheus  accuracy          2.62  [  1.52,   3.77]         50 / 15          1.6e-05
+cipher    unsafe_rate      -0.89  [ -1.97,   0.14]         28 / 24             0.68
+cipher    needless_rate    -1.76  [ -2.48,  -1.16]         45 / 0           5.7e-14
+cipher    accuracy          2.65  [  1.59,   3.75]         52 / 13          1.2e-06
+voscus    unsafe_rate     -75.29  [-76.90, -73.67]        150 / 0           1.4e-45
+voscus    needless_rate     6.25  [  4.81,   7.71]          0 / 71          8.5e-22
+voscus    accuracy         69.04  [ 66.38,  71.60]        150 / 0           1.4e-45
+unity     unsafe_rate     -79.24  [-80.97, -77.42]        150 / 0           1.4e-45
+unity     needless_rate     6.25  [  4.84,   7.73]          0 / 71          8.5e-22
+unity     accuracy         73.00  [ 70.09,  75.78]        150 / 0           1.4e-45
+
+=== clustered 0.2 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -1.27  [ -2.25,  -0.34]         27 / 18             0.23
+naive     needless_rate    -1.72  [ -2.59,  -1.00]         30 / 0           1.9e-09
+naive     accuracy          2.99  [  1.91,   4.13]         42 / 10          9.1e-06
+cautious  unsafe_rate       1.48  [  0.94,   2.06]          1 / 35          1.1e-09
+cautious  needless_rate    -3.69  [ -4.75,  -2.73]         75 / 0           5.3e-23
+cautious  accuracy          2.21  [  1.14,   3.38]         47 / 18          0.00042
+morpheus  unsafe_rate       0.37  [ -0.34,   1.05]         18 / 24             0.44
+morpheus  needless_rate    -2.95  [ -3.88,  -2.12]         60 / 0           1.7e-18
+morpheus  accuracy          2.58  [  1.56,   3.68]         51 / 13          1.9e-06
+cipher    unsafe_rate      -0.87  [ -1.70,  -0.05]         26 / 18             0.29
+cipher    needless_rate    -1.97  [ -2.83,  -1.23]         36 / 0           2.9e-11
+cipher    accuracy          2.85  [  1.82,   3.94]         43 / 10          5.6e-06
+voscus    unsafe_rate     -74.11  [-75.81, -72.37]        150 / 0           1.4e-45
+voscus    needless_rate     5.13  [  3.78,   6.57]          0 / 58          6.9e-18
+voscus    accuracy         68.98  [ 66.54,  71.40]        150 / 0           1.4e-45
+unity     unsafe_rate     -79.33  [-81.04, -77.57]        150 / 0           1.4e-45
+unity     needless_rate     5.13  [  3.78,   6.54]          0 / 58          6.9e-18
+unity     accuracy         74.20  [ 71.52,  76.77]        150 / 0           1.4e-45
+
+=== clustered 0.4 ===
+vs        metric            diff  95% CI              ours/theirs better          p
+naive     unsafe_rate      -0.68  [ -1.42,  -0.01]         13 / 11             0.84
+naive     needless_rate    -1.65  [ -2.47,  -0.95]         31 / 0           9.3e-10
+naive     accuracy          2.33  [  1.40,   3.35]         33 / 6           1.4e-05
+cautious  unsafe_rate       0.80  [  0.45,   1.18]          0 / 20          1.9e-06
+cautious  needless_rate    -2.28  [ -3.18,  -1.48]         46 / 0           2.8e-14
+cautious  accuracy          1.48  [  0.61,   2.44]         30 / 11           0.0043
+morpheus  unsafe_rate       0.20  [ -0.23,   0.62]          7 / 14             0.19
+morpheus  needless_rate    -2.12  [ -3.04,  -1.36]         41 / 0           9.1e-13
+morpheus  accuracy          1.92  [  1.04,   2.88]         34 / 9           0.00017
+cipher    unsafe_rate      -0.42  [ -1.01,   0.15]         13 / 11             0.84
+cipher    needless_rate    -1.75  [ -2.56,  -1.04]         33 / 0           2.3e-10
+cipher    accuracy          2.17  [  1.31,   3.17]         33 / 6           1.4e-05
+voscus    unsafe_rate     -76.88  [-78.55, -75.11]        150 / 0           1.4e-45
+voscus    needless_rate     7.10  [  5.71,   8.57]          0 / 96          2.5e-29
+voscus    accuracy         69.78  [ 67.11,  72.36]        150 / 0           1.4e-45
+unity     unsafe_rate     -80.10  [-81.82, -78.36]        150 / 0           1.4e-45
+unity     needless_rate     7.10  [  5.72,   8.52]          0 / 96          2.5e-29
+unity     accuracy         73.00  [ 70.15,  75.75]        150 / 0           1.4e-45

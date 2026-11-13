@@ -131,7 +131,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 122 tests
+python -m pytest                     # 125 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -177,7 +177,7 @@ experiment/
   plot.py                charts + results table
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   122 tests
+tests/                   125 tests
 ```
 
 ### Compared with existing approaches
@@ -190,7 +190,8 @@ safe actions, and has the best accuracy in every condition. Details in
 
 ## Honest limitations
 
-- Re-scans are simulated by reading the truth for one host. Real re-scans cost time and can miss things.
+- Re-scans are simulated from the truth. How often they miss things is now varied (scanner sweep); their delay is only modelled in CAGE.
+- The confidence threshold rarely decides anything: when the pictures disagree, confidence is almost always far below the bar, so the verifier re-scans or escalates (see experiment/README.md).
 - The host inventory is complete. Unknown *hosts*, as opposed to unknown relationships, aren't modelled yet.
 - The calibrated confidence is honest on average, but still too confident at the top end when the map has holes (see experiment/README.md).
 - The experiment's networks are generated from six hand-designed templates, not taken from real organisations.
@@ -209,6 +210,7 @@ safe actions, and has the best accuracy in every condition. Details in
 - [x] Clumped map loss (whole groups of similar hosts losing records)
 - [x] Public simulator: CybORG CAGE Challenge 2 with the winning trained agent (cage/)
 - [x] CAGE: agent reproduces its published score on the leaderboard-era simulator; stricter urgency rule
+- [x] Imperfect re-scans, significance tests, sensitivity analysis (experiment/README.md)
 - [ ] CAGE Challenge 4: bigger networks, traffic-blocking actions
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import

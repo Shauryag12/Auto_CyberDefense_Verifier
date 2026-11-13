@@ -141,6 +141,7 @@ class KnowledgeView:
         }
         clone.executed_actions = list(self.executed_actions)
         clone.audits = dict(self.audits)
+        clone.scan_recall, clone.scan_rng = self.scan_recall, self.scan_rng
         return clone
 
     # ------------------------------------------------------------------
@@ -371,19 +372,35 @@ class KnowledgeView:
     # Learning
     # ------------------------------------------------------------------
 
-    def probe(self, host, truth):
-        """Re-scan one host and replace everything we believed about it.
+    # How good targeted re-scans are. recall = the chance a re-scan finds any
+    # one relationship that really exists. 1.0 is the perfect scanner the
+    # first experiments assumed; set_scanner() makes it realistic.
+    scan_recall = 1.0
+    scan_rng = None
 
-        Simulated by reading the ground truth for this host only. In a real
+    def set_scanner(self, recall, rng):
+        self.scan_recall, self.scan_rng = recall, rng
+
+    def probe(self, host, truth):
+        """Re-scan one host and update everything we believed about it.
+
+        Simulated from the ground truth for this host only. In a real
         deployment this would be a targeted query: pull fresh flow logs, ask
-        the EDR agent, or run an authenticated scan. The point is that it's
-        narrow and cheap compared with re-mapping the whole network, which is
-        why the verifier can afford to do it before deciding.
+        the EDR agent, or run an authenticated scan. It's narrow and cheap
+        compared with re-mapping the whole network, which is why the
+        verifier can afford to do it before deciding.
+
+        A real scan misses things. Each true relationship is found with
+        probability `scan_recall`, and anything the scan doesn't find gets a
+        "looked and saw nothing" observation, weighted by how often the
+        scanner would have seen it if it were there. With a perfect scanner
+        that silence is proof, so the claim is simply dropped.
 
         Returns what changed, so the verdict can say what it learned.
         """
         found, dropped = [], []
         self._peer_cache = {}   # claims are about to change
+        recall = self.scan_recall
 
         true_deps = {
             ("dependency", (r.service, r.alternatives))
@@ -394,30 +411,36 @@ class KnowledgeView:
             for e in truth.attack_edges if host in (e["from"], e["to"])
         }
         techniques = {(e["from"], e["to"]): e["technique"] for e in truth.attack_edges}
+        seen = {k for k in sorted(true_deps | true_attacks)
+                if recall >= 1.0 or self.scan_rng.random() < recall}
 
-        # Anything we believed about this host that the scan doesn't confirm
-        # was stale or wrong, so drop it rather than let it keep voting.
+        # Anything we believed about this host that the scan didn't see.
+        self.sources.setdefault("active_probe_miss", recall)
         for key in list(self.claims):
             claim = self.claims[key]
-            if claim.touches(host) and key not in (true_deps | true_attacks):
-                dropped.append(claim.describe())
-                del self.claims[key]
+            if claim.touches(host) and key not in seen:
+                if recall >= 1.0:
+                    dropped.append(claim.describe())
+                    del self.claims[key]
+                else:
+                    claim.observations.append(Observation("active_probe_miss", 0, False))
 
-        for kind, key in sorted(true_deps | true_attacks):
+        for kind, key in sorted(seen):
             is_new = (kind, key) not in self.claims
             claim = self._claim(kind, key)
             if kind == "attack":
                 claim.technique = techniques.get(key, claim.technique)
             # Replace old evidence rather than add to it: a fresh, direct
-            # scan supersedes whatever we had, including contradictions.
+            # sighting supersedes whatever we had, including contradictions.
             claim.observations = [Observation("active_probe", 0, True)]
             if is_new:
                 found.append(claim.describe())
 
         # A targeted re-scan looks at the host's full configuration and
         # scheduled activity, not just recent traffic, so after it we can
-        # also rule out slow cycles.
-        self.hosts[host] = {"coverage": 1.0, "last_scanned_days": 0,
+        # also rule out slow cycles. How much we can rule out is capped by
+        # how good the scanner is.
+        self.hosts[host] = {"coverage": recall, "last_scanned_days": 0,
                             "history_days": self.rare_cycle_days, "verified": True}
         return {"host": host, "found": found, "dropped": dropped}
 

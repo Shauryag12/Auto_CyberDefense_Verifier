@@ -1,0 +1,37 @@
+setting             verifier    unsafe%  needless%    acc%
+default             aware          1.16       3.55    95.3
+default             cautious       0.13       8.53    91.3
+default             morpheus       1.48       7.75    90.8
+default             naive          4.07       6.10    89.8
+coverage 0.6        aware          1.16       3.52    95.3
+coverage 0.6        cautious       0.15       8.48    91.4
+coverage 0.6        morpheus       1.48       7.75    90.8
+coverage 0.6        naive          4.07       6.10    89.8
+coverage 0.8        aware          1.01       3.39    95.6
+coverage 0.8        cautious       0.13       8.53    91.3
+coverage 0.8        morpheus       1.48       7.75    90.8
+coverage 0.8        naive          4.07       6.10    89.8
+known edge 0.6      aware          1.16       3.55    95.3
+known edge 0.6      cautious       0.13       8.53    91.3
+known edge 0.6      morpheus       1.48       7.75    90.8
+known edge 0.6      naive          4.07       6.10    89.8
+known edge 0.8      aware          1.16       3.59    95.2
+known edge 0.8      cautious       0.00       8.64    91.4
+known edge 0.8      morpheus       0.62       8.30    91.1
+known edge 0.8      naive          4.07       6.10    89.8
+half-life 15 days   aware          1.01       3.41    95.6
+half-life 15 days   cautious       0.00       8.64    91.4
+half-life 15 days   morpheus       0.62       8.30    91.1
+half-life 15 days   naive          4.07       6.10    89.8
+half-life 60 days   aware          1.15       3.51    95.3
+half-life 60 days   cautious       0.13       8.53    91.3
+half-life 60 days   morpheus       1.48       7.75    90.8
+half-life 60 days   naive          4.07       6.10    89.8
+confidence -0.05    aware          1.16       3.55    95.3
+confidence -0.05    cautious       0.13       8.53    91.3
+confidence -0.05    morpheus       1.48       7.75    90.8
+confidence -0.05    naive          4.07       6.10    89.8
+confidence +0.05    aware          1.16       3.55    95.3
+confidence +0.05    cautious       0.13       8.53    91.3
+confidence +0.05    morpheus       1.48       7.75    90.8
+confidence +0.05    naive          4.07       6.10    89.8
