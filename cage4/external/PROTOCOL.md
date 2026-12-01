@@ -37,7 +37,9 @@ Kalaiah's parameter settings are the ones in his paper's defender census.
 
 ## Settings
 
-- Verifier modes: `none`, `naive`, `aware` (ours), `calibrated` (ours, threshold 0.3), `oracle`.
+- Verifier modes: `none`, `naive`, `aware` (ours), `calibrated` (ours, threshold 0.3), `oracle`, and
+  `noblock` (added after a 1-game smoke test, before any real run: refuse every zone block and allow every
+  restore). A reviewer will ask whether that one-line rule does as well as the verifier.
 - Seeds 4000+, never used before:
   - `fsr` and `provocateur`: 30 games per setting;
   - `multi`: 5 games per variant, so 55 games;
