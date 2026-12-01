@@ -184,7 +184,7 @@ The faulty and jumpy agents didn't show this because PUNCH's base agent
 only restores after confirmed malware. Its correct restores always come
 with evidence the verifier can see.
 
-What would fix it (not done yet, so it isn't tuned to this test):
+What might fix it (written before we tried; section 4 tests the first idea):
 
 1. Treat a clean Analyse as weak evidence (scanner recall below 1), as on
    the generated networks.
@@ -193,7 +193,101 @@ What would fix it (not done yet, so it isn't tuned to this test):
    attacker may be there, and save the hold-off for actions that break
    services (blocks).
 
-Run it:
+### 4. Trying to fix it, tested on fresh games
+
+We tried the first fix above. The rule was to tune only on design games
+and then report whatever happened on games the tuning never saw.
+
+**What changed (`--modes calibrated`).** Ours assumed that a clean
+re-scan means a clean host. Calibrated mode doesn't assume anything. For
+each proposed Restore it reads a short description of the evidence:
+
+- confirmed malware or not;
+- how old the latest alert is;
+- whether a re-scan came back clean since that alert;
+- whether a neighbour in the zone is active;
+- whether the host is stale.
+
+It looks that description up in a table of how often the attacker was
+really there. Then it approves if the chance is at least a threshold,
+re-scans if it hasn't yet, and otherwise holds off.
+
+**How it was tuned.**
+
+1. **Table** (`cage4/calibrate.py`): built from 20 design games (seeds
+   2000–2004, 5 each for punch, faulty, jumpy and PPO), with each agent
+   counted equally. Thin cells fall back to a coarser description.
+2. **Threshold** (`cage4/select_threshold.py`): chosen from 0.3, 0.5 and
+   0.7 on 5 more design games per agent (seeds 2005–2009). The rule was
+   fixed before any run: pick the lowest average of (score with verifier ÷
+   score with none) over faulty, jumpy and PPO. It chose **0.3**.
+3. **Test:** 20 fresh games per agent, seeds 3000–3019, never used above.
+
+**What we measured along the way.**
+
+- **Analyse misses most attackers in CAGE 4.** On hosts the attacker
+  really held, Analyse found malware in 18% (punch), 23% (faulty), 16%
+  (jumpy) and 46% (PPO) of scans.
+  - In CAGE 4 the attacker often holds a session without leaving a file
+    Analyse can see.
+  - An Analyse's result also only arrives one step after the action. An
+    early version of this work read it too soon. That bug is fixed, and
+    every number here is from after the fix.
+- **Most restores proposed without confirmed malware are unneeded.**
+  Without confirmed malware, the attacker was really there for only
+  20–48% of the proposed restores, depending on alert age. With confirmed
+  malware it was there 97–100% of the time. There were too few clean
+  re-scans to learn much from: 16 cases had a recent alert followed by a
+  clean scan, and the attacker was there in 4% of them.
+
+**Results on the fresh games** (seeds 3000+, 20 games each, ± standard
+error):
+
+| Agent | No verifier | Naive | Ours | Calibrated | Oracle |
+| --- | --: | --: | --: | --: | --: |
+| PUNCH (strong) | -147.2 ± 6.6 | -147.2 | -147.2 | -147.2 | -147.2 |
+| Faulty 15% | -2,270.4 ± 167.9 | -496.6 ± 76.9 | **-214.8** ± 14.2 | -258.9 ± 14.1 | -233.9 ± 14.8 |
+| Jumpy | -341.4 ± 11.7 | -188.3 ± 14.5 | -199.0 ± 15.3 | -237.8 ± 15.8 | -162.3 ± 8.3 |
+| PPO | -1,082.5 ± 72.0 | – | -2,304.8 ± 181.7 | **-1,010.1** ± 68.0 | -611.1 ± 59.7 |
+
+What this shows, honestly:
+
+- **Ours holds up on fresh games for rule-based agents.** It cuts the
+  faulty agent's damage by about 90%. It beats the one-step oracle there,
+  because the oracle only checks one action at a time while ours also
+  re-scans first. For the strong agent the verifier changes nothing, so
+  it costs nothing.
+- **Calibrated removes the harm to PPO, but adds no benefit.** Ours
+  made PPO much worse: it lost to no verifier in all 20 games, by 1,222 ±
+  179 points on average. Calibrated is level with no verifier: +72 ± 112
+  points (paired by game), better in 11 of 20 games. That difference is
+  within noise. The oracle shows there is still about 470 points to gain.
+- **Calibrated is worse than ours on the faulty and jumpy agents.** A
+  threshold of 0.3 lets through restores that ours stopped. The rule
+  picked one threshold for all agents, and no single value suits both
+  kinds.
+- **So the PPO problem is only half solved:** no harm, but no gain. The verifier only helps when the
+  agent's correct actions come with evidence the verifier can see. PPO's
+  often don't, because Analyse misses most attackers in this environment.
+  A better detector, or a verifier that uses the same signals PPO
+  learned, would be needed. We report this as a limitation, not a tuning
+  problem.
+
+Rerun it (takes several hours, mostly the PPO games):
+
+```bash
+# design: collect evidence, build the table, sweep the threshold
+python -m cage4.run_cage4 --modes collect --agents punch faulty jumpy --episodes 5 --seed0 2000 --out cage4/design/rule
+python -m cage4.run_cage4 --modes collect --agents ppo --episodes 5 --seed0 2000 --out cage4/design/ppo   # in the PPO venv
+python -m cage4.calibrate cage4/design/rule cage4/design/ppo --out cage4/design/t0.3.json --threshold 0.3
+#   ...the same for 0.5 and 0.7, then a calibrated + none sweep on --seed0 2005 into cage4/design/sweep_*
+python -m cage4.select_threshold cage4/design          # writes cage4/calibration.json
+# held-out
+CAGE4_CALIB=cage4/calibration.json python -m cage4.run_cage4 --seed0 3000 --agents punch faulty jumpy \
+    --modes none naive aware calibrated oracle --out cage4/heldout_rule
+```
+
+Run the earlier tests:
 
 ```bash
 uv python install 3.10 && uv venv -p 3.10 .venv-ppo && source .venv-ppo/bin/activate

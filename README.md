@@ -131,7 +131,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 135 tests
+python -m pytest                     # 139 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -178,7 +178,7 @@ experiment/
 cage4/                   the verifier on CybORG CAGE Challenge 4 (separate env, see cage4/README.md)
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   135 tests
+tests/                   139 tests
 ```
 
 ### Compared with existing approaches
@@ -215,6 +215,7 @@ safe actions, and has the best accuracy in every condition. Details in
 - [x] MulVAL, a real attack-graph tool, as a baseline (needs SWI-Prolog)
 - [x] CAGE Challenge 4: PUNCH's 4th-place agent, gating Restores and zone blocks (cage4/)
 - [x] CAGE 4 stress tests: fault-rate sweep, a "jumpy" agent (found and fixed a re-scan bug), PUNCH's trained PPO agent (verifier hurts it: see cage4/README.md)
-- [ ] CAGE 4: treat a clean Analyse as weak evidence and weigh the cost of holding off a cheap Restore
+- [x] CAGE 4: tuned-then-held-out test of a calibrated Restore rule (no longer hurts PPO, but doesn't help it; worse than ours on rule-based agents; see cage4/README.md)
+- [ ] CAGE 4: other real agents, 30–50 games per setting, ablations
 - [ ] Docker lab: real services, real traffic → auto-built map, real execution
 - [ ] Port-level actions, MulVAL-style attack-graph import

@@ -45,6 +45,7 @@ class HostBelief:
     last_confirmed: int = -999
     last_analysed: int = -999
     last_restored: int = -999
+    last_clean_scan: int = -999   # an Analyse that came back with no malware
 
 
 @dataclass
@@ -73,9 +74,12 @@ class BeliefMap4:
                 b = self.h(host)
                 if any(p.get("Connections") for p in v.get("Processes", [])):
                     b.last_alert = step
-                for f in v.get("Files", []):
-                    if f.get("Density") == 0.9:
-                        b.last_confirmed = step
+                found = any(f.get("Density") == 0.9 for f in v.get("Files", []))
+                if found:
+                    b.last_confirmed = step
+                elif b.last_analysed == step - 1:
+                    # An Analyse's result shows up one step after the action.
+                    b.last_clean_scan = step
 
     def note_action(self, kind, host, step):
         b = self.h(host)
@@ -102,6 +106,25 @@ class BeliefMap4:
             for other, o in self.hosts.items())
         return stale and zone_active
 
+    def evidence(self, host):
+        """What we know about one host, as a short key for the calibration
+        table: confirmed malware, how old the latest alert is, whether a
+        re-scan has come back clean since that alert, whether a neighbour
+        in the zone is active, and whether the host is stale."""
+        b, now = self.h(host), self.step
+        confirmed = b.last_confirmed > b.last_restored
+        if b.last_alert > b.last_restored:
+            age = now - b.last_alert
+            alert = "0-3" if age <= 3 else "4-10" if age <= 10 else "11-25" if age <= 25 else "26+"
+        else:
+            alert = "none"
+        clean = b.last_clean_scan >= b.last_alert and b.last_clean_scan > b.last_restored
+        zone = any(other != host and subnet_of(other) == subnet_of(host) and
+                   (o.last_confirmed > o.last_restored or now - o.last_alert <= ALERT_WINDOW)
+                   for other, o in self.hosts.items())
+        stale = now - max(b.last_analysed, b.last_restored) > STALE
+        return f"c{int(confirmed)}|a:{alert}|clean{int(clean)}|zone{int(zone)}|stale{int(stale)}"
+
     def zone_compromised(self, subnet, picture):
         return any(subnet_of(h) == subnet and self.compromised(h, picture) for h in self.hosts)
 
@@ -118,12 +141,34 @@ def parse(label):
     return kind, None
 
 
-class CageVerifier4:
-    """modes: naive (trusts confirmed malware only), aware (ours)."""
+def coarse(key):
+    """Back-off key when a fine cell has too few samples."""
+    return "|".join(key.split("|")[:3])
 
-    def __init__(self, mode="aware"):
+
+MIN_CELL = 20
+
+
+class CageVerifier4:
+    """modes: naive (trusts confirmed malware only), aware (ours),
+    calibrated (ours, with the Restore decision read off a calibration
+    table: see calibrate.py)."""
+
+    def __init__(self, mode="aware", table=None, threshold=0.5):
         self.mode = mode
         self.beliefs = BeliefMap4()
+        self.table = table or {}
+        self.threshold = threshold
+
+    def p_attacker(self, host):
+        """P(attacker on host | what we know), from the table, backing off to
+        a coarser key and then to the overall rate when a cell is thin."""
+        key = self.beliefs.evidence(host)
+        for k in (key, coarse(key), "all"):
+            cell = self.table.get(k)
+            if cell and cell[1] >= MIN_CELL:
+                return cell[0] / cell[1]
+        return 0.5
 
     def verify(self, label, analyse_label_for):
         p = parse(label)
@@ -154,6 +199,9 @@ class CageVerifier4:
             return Verdict(False, f"blocking {p[2]} -> {p[1]} cuts legitimate traffic: escalate",
                            disagreed=len(set(pics.values())) > 1)
 
+        if self.mode == "calibrated" and p[0] == "Restore":
+            return self._calibrated_restore(host, pics, analyse_label_for)
+
         if len(set(pics.values())) == 1:
             return Verdict(pics["known"], f"pictures agree: {what} = {pics['known']}")
 
@@ -173,3 +221,23 @@ class CageVerifier4:
                                disagreed=True)
         # A zone can't be re-scanned in one step. Act on the best guess.
         return Verdict(pics["possible"], f"best guess: {what} = {pics['possible']}", disagreed=True)
+
+    def _calibrated_restore(self, host, pics, analyse_label_for):
+        """Same structure as `aware` (confirmed -> act; doubt -> re-scan),
+        but a clean re-scan is weak evidence, not proof: how much it lowers
+        the chance of an attacker is measured, not assumed. The threshold
+        comes from the cost of each mistake, chosen on design games."""
+        if pics["known"]:
+            return Verdict(True, f"confirmed malware on {host}")
+        p = self.p_attacker(host)
+        if p >= self.threshold:
+            return Verdict(True, f"P(attacker on {host}) = {p:.2f} >= {self.threshold}",
+                           disagreed=len(set(pics.values())) > 1)
+        b = self.beliefs.h(host)
+        clean_since_alert = b.last_clean_scan >= b.last_alert and b.last_clean_scan > b.last_restored
+        if (not clean_since_alert and self.beliefs.step - b.last_analysed >= RESCAN_GAP
+                and analyse_label_for(host)):
+            return Verdict(False, f"P(attacker on {host}) = {p:.2f}: analyse first",
+                           substitute=analyse_label_for(host), disagreed=True)
+        return Verdict(False, f"P(attacker on {host}) = {p:.2f} < {self.threshold}",
+                       disagreed=len(set(pics.values())) > 1)

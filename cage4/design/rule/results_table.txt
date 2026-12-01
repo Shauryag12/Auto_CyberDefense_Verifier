@@ -1,0 +1,4 @@
+agent   mode           score    ±se restores unneeded blocks unneeded bad stopped good stopped rescans
+faulty  collect      -2256.2  172.6    104.8     46.2   48.8     11.6          0%           0%     0.0
+jumpy   collect       -430.0   27.2    272.4    182.4    0.0      0.0          0%           0%     0.0
+punch   collect       -157.0   22.9     47.0      0.0    0.0      0.0          0%           0%     0.0

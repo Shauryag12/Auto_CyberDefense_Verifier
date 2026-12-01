@@ -1,0 +1,2 @@
+agent   mode           score    ±se restores unneeded blocks unneeded bad stopped good stopped rescans
+ppo     none         -1082.5   72.0    262.2    185.1   18.9      7.7          0%           0%     0.0

@@ -1,0 +1,3 @@
+agent   mode           score    ±se restores unneeded blocks unneeded bad stopped good stopped rescans
+faulty  calibrated    -193.8   21.3     42.8      0.2    0.0      0.0        100%          61%    60.0
+jumpy   calibrated    -199.4   18.8     55.4      0.0    0.0      0.0        100%          61%   215.2

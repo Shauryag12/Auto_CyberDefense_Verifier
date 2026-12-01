@@ -1,0 +1,16 @@
+agent   mode           score    ±se restores unneeded blocks unneeded bad stopped good stopped rescans
+faulty  aware         -214.8   14.2     45.4      1.2    0.0      0.0         98%          58%    18.4
+faulty  calibrated    -258.9   14.1     70.4     16.9    0.0      0.0         71%          48%    32.0
+faulty  naive         -496.6   76.9     45.6      0.8    5.1      0.0         99%          53%     0.0
+faulty  none         -2270.4  167.9    107.5     47.6   54.6     12.4          0%           0%     0.0
+faulty  oracle        -233.9   14.8     58.1      0.0    0.0      0.0        100%          42%     0.0
+jumpy   aware         -199.0   15.3     51.4      0.0    0.0      0.0        100%          61%   199.3
+jumpy   calibrated    -237.8   15.8     97.9     37.3    0.0      0.0         75%          45%   142.6
+jumpy   naive         -188.3   14.5     48.8      0.0    0.0      0.0        100%          62%     0.0
+jumpy   none          -341.4   11.7    239.1    150.1    0.0      0.0          0%           0%     0.0
+jumpy   oracle        -162.3    8.3     78.6      0.0    0.0      0.0        100%           0%     0.0
+punch   aware         -147.2    6.6     50.2      0.0    0.0      0.0          0%           0%     0.0
+punch   calibrated    -147.2    6.6     50.2      0.0    0.0      0.0          0%           0%     0.0
+punch   naive         -147.2    6.6     50.2      0.0    0.0      0.0          0%           0%     0.0
+punch   none          -147.2    6.6     50.2      0.0    0.0      0.0          0%           0%     0.0
+punch   oracle        -147.2    6.6     50.2      0.0    0.0      0.0          0%           0%     0.0

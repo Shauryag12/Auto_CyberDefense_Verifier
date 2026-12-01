@@ -1,0 +1,33 @@
+[
+ {
+  "agent": "ppo",
+  "mode": "none",
+  "episodes": 5,
+  "score_mean": -785.2,
+  "score_std": 293.39512606722013,
+  "restores_mean": 275.8,
+  "restores_std": 45.47746694792928,
+  "unneeded_restores_mean": 186.8,
+  "unneeded_restores_std": 37.2451339103513,
+  "blocks_mean": 16.4,
+  "blocks_std": 4.8270073544588685,
+  "unneeded_blocks_mean": 6,
+  "unneeded_blocks_std": 3.6742346141747673,
+  "blocked_mean": 0,
+  "blocked_std": 0.0,
+  "rescans_mean": 0,
+  "rescans_std": 0.0,
+  "disagreements_mean": 0,
+  "disagreements_std": 0.0,
+  "proposed_restores_mean": 275.8,
+  "proposed_restores_std": 45.47746694792928,
+  "proposed_blocks_mean": 16.4,
+  "proposed_blocks_std": 4.8270073544588685,
+  "bad_proposals_mean": 192.8,
+  "bad_proposals_std": 39.11137941827161,
+  "bad_proposals_stopped_mean": 0,
+  "bad_proposals_stopped_std": 0.0,
+  "good_proposals_stopped_mean": 0,
+  "good_proposals_stopped_std": 0.0
+ }
+]

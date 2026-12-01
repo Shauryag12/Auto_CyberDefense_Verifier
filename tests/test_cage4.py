@@ -81,3 +81,45 @@ def test_a_clean_rescan_decides_even_while_the_alert_lingers():
     assert not v.verify(f"Restore {H}", analyse).approve
     seen(v, H, 5, alert=True, malware=True)
     assert v.verify(f"Restore {H}", analyse).approve
+
+
+def test_evidence_key_describes_what_we_know():
+    v = CageVerifier4("aware")
+    seen(v, H, 3, alert=True)
+    v.beliefs.step = 5
+    assert v.beliefs.evidence(H) == "c0|a:0-3|clean0|zone0|stale1"
+    v.beliefs.note_action("Analyse", H, 6)
+    seen(v, H, 7)                       # the scan comes back clean a step later
+    assert v.beliefs.evidence(H).startswith("c0|a:4-10|clean1")
+
+
+def calibrated(p_clean, p_alert):
+    table = {"c0|a:0-3|clean1": [p_clean * 100, 100], "c0|a:0-3|clean0": [p_alert * 100, 100],
+             "all": [10, 100]}
+    return CageVerifier4("calibrated", table=table, threshold=0.5)
+
+
+def test_calibrated_rescans_first_then_trusts_the_measured_odds():
+    # The re-scan comes back clean, but on design games hosts like this
+    # still had the attacker 70% of the time: restore anyway.
+    v = calibrated(p_clean=0.7, p_alert=0.3)
+    seen(v, H, 3, alert=True)
+    assert v.verify(f"Restore {H}", analyse).substitute == f"Analyse {H}"
+    v.beliefs.note_action("Analyse", H, 4)
+    seen(v, H, 5, alert=True)
+    assert v.verify(f"Restore {H}", analyse).approve
+
+
+def test_calibrated_holds_off_when_a_clean_scan_really_means_clean():
+    v = calibrated(p_clean=0.1, p_alert=0.3)
+    seen(v, H, 3, alert=True)
+    v.beliefs.note_action("Analyse", H, 4)
+    seen(v, H, 5, alert=True)
+    verdict = v.verify(f"Restore {H}", analyse)
+    assert not verdict.approve and verdict.substitute is None
+
+
+def test_calibrated_backs_off_to_coarser_evidence_when_a_cell_is_thin():
+    v = CageVerifier4("calibrated", table={"c0|a:none|clean0": [90, 100], "all": [10, 100]}, threshold=0.5)
+    v.beliefs.step = 50
+    assert v.p_attacker(H) == 0.9
