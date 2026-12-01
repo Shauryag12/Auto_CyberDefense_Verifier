@@ -59,3 +59,25 @@ def test_a_zone_block_is_escalated_because_it_cuts_legitimate_traffic():
     seen(v, N, 2, malware=True)
     verdict = v.verify(BLOCK, analyse)
     assert not verdict.approve and "escalate" in verdict.reason
+
+
+def test_jumpy_agent_sees_only_hosts_with_live_connections():
+    from cage4.run_cage4 import alerted_hosts
+    raw = {"success": True,
+           H: {"Processes": [{"PID": 1, "Connections": [{"local_port": 4444}]}]},
+           N: {"Processes": [{"PID": 2}]},
+           "other_host": {"Processes": []}}
+    assert alerted_hosts(raw) == [H]
+
+
+def test_a_clean_rescan_decides_even_while_the_alert_lingers():
+    # Alert -> we re-scan -> the scan finds nothing, but the alert is still
+    # showing. Asked again a step later, the clean scan wins.
+    v = CageVerifier4("aware")
+    seen(v, H, 3, alert=True)
+    v.verify(f"Restore {H}", analyse)
+    v.beliefs.note_action("Analyse", H, 3)
+    seen(v, H, 4, alert=True)
+    assert not v.verify(f"Restore {H}", analyse).approve
+    seen(v, H, 5, alert=True, malware=True)
+    assert v.verify(f"Restore {H}", analyse).approve

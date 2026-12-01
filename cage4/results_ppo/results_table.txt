@@ -1,0 +1,5 @@
+agent   mode        score    ±se restores unneeded blocks unneeded bad stopped good stopped rescans
+ppo     aware     -2216.2  278.5     32.4      0.4    0.0      0.0        100%          77%   122.8
+ppo     naive     -5362.1  279.2     11.1      0.2    5.9      0.0        100%          91%     0.0
+ppo     none       -861.1   69.9    258.5    190.4   16.9      6.5          0%           0%     0.0
+ppo     oracle     -813.8  162.8     65.4      0.0    0.0      0.0        100%          13%     0.0

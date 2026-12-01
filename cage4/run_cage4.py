@@ -35,23 +35,47 @@ from multiprocessing import Pool
 from cage4.verifier_cage4 import CageVerifier4, parse, subnet_of
 
 MODES = ("none", "naive", "aware", "oracle")
+# Defenders:
+#   punch    PUNCH's Analyse-Restore v2 (4th place, published -167.25)
+#   faulty   punch, plus a random valid action FAULT_RATE of the time
+#   jumpy    punch, but restores any host that raised an alert this step
+#            without analysing it first: trigger-happy automation, a
+#            realistic mistake rather than a random one
+#   ppo      PUNCH's trained PPO agent (published -1113.1, would have placed
+#            11th): a real learned policy with its own mistakes. Needs
+#            PUNCH_PPO and runs in its own invocation, because both PUNCH
+#            folders ship a module called fileinfo_wrapper.
 AGENTS = ("punch", "faulty")
-FAULT_RATE = 0.15
+FAULT_RATE = float(os.environ.get("CAGE4_FAULT_RATE", "0.15"))
 
 
-def make_env(seed, steps):
+def make_env(seed, steps, agent_kind="punch"):
     from CybORG import CybORG
     from CybORG.Agents import SleepAgent, EnterpriseGreenAgent, FiniteStateRedAgent
     from CybORG.Simulator.Scenarios import EnterpriseScenarioGenerator
-    sys.path.insert(0, os.environ["PUNCH"])
-    from fileinfo_wrapper import FileInfoEnv
-    from analyse_restore_agent import AnalyseRestoreAgent
     sg = EnterpriseScenarioGenerator(blue_agent_class=SleepAgent, green_agent_class=EnterpriseGreenAgent,
                                      red_agent_class=FiniteStateRedAgent, steps=steps)
     cy = CybORG(sg, "sim", seed=seed)
+    if agent_kind == "ppo":
+        sys.path.insert(0, os.environ["PUNCH_PPO"])
+        from fileinfo_wrapper import FileInfoEnv
+        from blue_ppo_agent import BluePPOAgent
+        from gymnasium.utils import seeding
+        env = FileInfoEnv(cy, pad_spaces=True)
+        agents = {f"blue_agent_{i}": BluePPOAgent(f"blue_agent_{i}", np_random=seeding.np_random(seed)[0])
+                  for i in range(5)}
+        return cy, env, agents
+    sys.path.insert(0, os.environ["PUNCH"])
+    from fileinfo_wrapper import FileInfoEnv
+    from analyse_restore_agent import AnalyseRestoreAgent
     env = FileInfoEnv(cy, pad_spaces=False)
     agents = {f"blue_agent_{i}": AnalyseRestoreAgent(f"blue_agent_{i}") for i in range(5)}
     return cy, env, agents
+
+
+def alerted_hosts(raw):
+    return [h for h, v in raw.items() if isinstance(v, dict)
+            and any(p.get("Connections") for p in v.get("Processes", []))]
 
 
 def red_hosts(cy):
@@ -62,11 +86,12 @@ def red_hosts(cy):
 
 def run_episode(agent_kind, mode, seed, steps):
     random.seed(seed)
-    cy, env, agents = make_env(seed, steps)
+    cy, env, agents = make_env(seed, steps, agent_kind)
     obs, _ = env.reset()
     labels = {ag: env._action_space[ag]["labels"] for ag in env.agents}
     index = {ag: {l: i for i, l in enumerate(ls)} for ag, ls in labels.items()}
-    valid = {ag: [i for i, l in enumerate(ls) if not l.startswith("[Invalid]")] for ag, ls in labels.items()}
+    valid = {ag: [i for i, l in enumerate(ls) if not l.startswith(("[Invalid]", "[Padding]"))]
+             for ag, ls in labels.items()}
     sleep = {ag: index[ag]["Sleep"] for ag in labels}
     verifier = CageVerifier4(mode) if mode in ("naive", "aware") else None
     rng = random.Random(seed + 7)
@@ -81,9 +106,14 @@ def run_episode(agent_kind, mode, seed, steps):
         for ag, agent in agents.items():
             if ag not in env.agents:
                 continue
-            a = agent.get_action(obs[ag], env.action_space(ag))
+            a = int(agent.get_action(obs[ag], env.action_space(ag)))
             if agent_kind == "faulty" and rng.random() < FAULT_RATE:
                 a = rng.choice(valid[ag])
+            elif agent_kind == "jumpy":
+                for h in alerted_hosts(cy.get_observation(ag)):
+                    if f"Restore {h}" in index[ag]:
+                        a = index[ag][f"Restore {h}"]
+                        break
             label = labels[ag][a]
             p = parse(label)
             gated = p[0] in ("Restore", "Block")
@@ -139,7 +169,7 @@ def main():
     ap.add_argument("--steps", type=int, default=500)
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--modes", nargs="+", default=list(MODES))
-    ap.add_argument("--agents", nargs="+", default=list(AGENTS))
+    ap.add_argument("--agents", nargs="+", default=list(AGENTS), choices=["punch", "faulty", "jumpy", "ppo"])
     ap.add_argument("--out", default="cage4/results")
     a = ap.parse_args()
     jobs = [(ag, mode, 1000 + e, a.steps) for ag in a.agents for mode in a.modes for e in range(a.episodes)]

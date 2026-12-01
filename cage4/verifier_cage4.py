@@ -164,5 +164,12 @@ class CageVerifier4:
             if self.beliefs.step - b.last_analysed >= RESCAN_GAP and analyse_label_for(host):
                 return Verdict(False, f"unsure about {host}: analyse first",
                                substitute=analyse_label_for(host), disagreed=True)
+            # We re-scanned it moments ago. The re-scan is what settles the
+            # doubt, so its answer ("known") decides, not the alert it was
+            # sent to check. (Found by the jumpy-agent test: falling back to
+            # the worried guess here approved ~18 needless restores a game.)
+            if b.last_analysed > b.last_restored:
+                return Verdict(pics["known"], f"re-scanned {host}: attacker = {pics['known']}",
+                               disagreed=True)
         # A zone can't be re-scanned in one step. Act on the best guess.
         return Verdict(pics["possible"], f"best guess: {what} = {pics['possible']}", disagreed=True)
