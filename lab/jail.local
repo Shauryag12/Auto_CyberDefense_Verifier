@@ -1,0 +1,10 @@
+[DEFAULT]
+banaction = gated
+bantime = 600
+findtime = 600
+maxretry = 5
+backend = polling
+
+[sshd]
+enabled = true
+logpath = /var/log/auth.log
