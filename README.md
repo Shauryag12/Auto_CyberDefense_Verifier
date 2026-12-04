@@ -120,6 +120,32 @@ relationship hidden on a host we *believe* is well monitored. The
 experiment (`experiment/README.md`) tests exactly that, on six kinds of
 network, and the current design includes three fixes for it.
 
+### Other people's agents and attackers (CAGE 4)
+
+`cage4/external/` runs the verifier, unchanged, on CAGE 4 defenders that other teams published:
+- Cybermonic's trained graph neural network (5th place);
+- PUNCH's rule agent (4th place);
+- six agents from Kalaiah's study of self-inflicted damage.
+
+They play against CAGE 4's own attacker, Kalaiah's provocateur, and 11 attacker variants from the Multi-Adversary-CAGE4 project. That's 5,322 games, with the test plan written before any game ran.
+
+- **Calibrated mode is never significantly worse** than running without the verifier, in any of the 24 defender × attacker settings. It is significantly better in 14.
+- **Defenders that block or restore too readily gain a lot:** 1,700 to 8,200 points. Self-inflicted damage drops close to zero.
+- **Aware mode is too cautious for good restorers.** It makes Cybermonic's agent and `trigger_restore` significantly worse (for example −199 → −1,250).
+- **A one-line "never block a zone" rule does as well as the verifier against real attackers.** The verifier only does better when the attacker provokes unneeded restores.
+
+Details: `cage4/external/README.md`.
+
+### Real Linux machines (lab)
+
+`lab/` puts the verifier's impact check between stock fail2ban and the firewall, on real Ubuntu machines with OpenSSH, real SSH users, a NAT gateway and THC-Hydra. 80 runs:
+
+- **Outside attacker:** the verifier approves the ban, and the attacker is stopped.
+- **Backup job with an old password:** stock fail2ban locks alice out of her own workstation. The verifier refuses that ban.
+- **Attacker behind an address that staff also use:** the verifier refuses the ban and escalates. With no analyst present, the attacker then gets in as often as with no defence (2 of 5 runs). Even banning only the attacker's address would lock out the staff behind it.
+
+Details: `lab/README.md`.
+
 ## Run it
 
 ```bash
@@ -131,7 +157,7 @@ python main.py --scenario demo       # the small explainer network
 python main.py --part a --all        # every generated action, not just disagreements
 python main.py --verbose             # reasoning trace for each shown action
 python tools/build_view.py data/scenarios/enterprise   # rebuild the map from the monitoring rules
-python -m pytest                     # 139 tests
+python -m pytest                     # 147 tests
 python -m experiment.calibrate       # learn the confidence calibration curve
 python -m experiment.run_experiment  # the full experiment (see experiment/README.md)
 python -m experiment.plot            # charts + results table
@@ -176,9 +202,11 @@ experiment/
   run_experiment.py      sweeps, ablation, calibration
   plot.py                charts + results table
 cage4/                   the verifier on CybORG CAGE Challenge 4 (separate env, see cage4/README.md)
+  external/              on other teams' published agents and attackers (cage4/external/README.md)
+lab/                     real Linux machines: fail2ban, OpenSSH, Hydra, the verifier as a gate (lab/README.md)
 cage/                    the verifier on CybORG CAGE Challenge 2, checking a real
                          trained agent's actions (separate Python env, see cage/README.md)
-tests/                   139 tests
+tests/                   147 tests
 ```
 
 ### Compared with existing approaches
@@ -196,6 +224,11 @@ safe actions, and has the best accuracy in every condition. Details in
 - The host inventory is complete. Unknown *hosts*, as opposed to unknown relationships, aren't modelled yet.
 - The calibrated confidence is honest on average, but still too confident at the top end when the map has holes (see experiment/README.md).
 - The experiment's networks are generated from six hand-designed templates, not taken from real organisations.
+
+- In CAGE 4, most of the verifier's gain over no verifier can also be had from a simple "never block a zone" rule. The verifier only does better when restores are provoked by an attacker (cage4/external/README.md).
+- Aware mode makes good restoring agents worse; calibrated mode is needed for them.
+- In the lab, refusing a ban on a shared address relies on a human answering the escalation. Without one, the attacker carries on.
+- PUNCH's trained PPO agent was not run in the external study (its files were lost in a machine reset).
 
 ## Roadmap
 
@@ -216,6 +249,7 @@ safe actions, and has the best accuracy in every condition. Details in
 - [x] CAGE Challenge 4: PUNCH's 4th-place agent, gating Restores and zone blocks (cage4/)
 - [x] CAGE 4 stress tests: fault-rate sweep, a "jumpy" agent (found and fixed a re-scan bug), PUNCH's trained PPO agent (verifier hurts it: see cage4/README.md)
 - [x] CAGE 4: tuned-then-held-out test of a calibrated Restore rule (no longer hurts PPO, but doesn't help it; worse than ours on rule-based agents; see cage4/README.md)
-- [ ] CAGE 4: other real agents, 30–50 games per setting, ablations
-- [ ] Docker lab: real services, real traffic → auto-built map, real execution
+- [x] CAGE 4: other teams' published agents and attackers, 30 games per setting, test plan fixed in advance (cage4/external/)
+- [x] Real Linux lab: fail2ban, OpenSSH, Hydra, NAT gateway, the verifier as a gate (lab/)
+- [ ] Lab: auto-built map from real traffic, the full verifier instead of one rule, a human answering escalations
 - [ ] Port-level actions, MulVAL-style attack-graph import

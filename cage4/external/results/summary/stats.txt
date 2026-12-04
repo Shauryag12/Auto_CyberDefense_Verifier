@@ -1,0 +1,121 @@
+attacker    defender            mode          n  score none  score with               diff [95% CI]  p (Holm)  verdict       C_col diff C_sec diff
+fsr         blocker             aware        30      -14373       -6554        +7819 [+7242, +8385]  3.73e-08  better             +8072       -253
+fsr         blocker             calibrated   30      -14373       -6554        +7819 [+7235, +8389]  3.91e-08  better             +8072       -253
+fsr         blocker             naive        30      -14373       -6554        +7819 [+7245, +8396]  3.91e-08  better             +8072       -253
+fsr         blocker             noblock      30      -14373       -6554        +7819 [+7238, +8414]  3.91e-08  better             +8072       -253
+fsr         blocker             oracle       30      -14373       -6554        +7819 [+7256, +8388]  3.91e-08  better             +8072       -253
+fsr         decoy_first         aware        30       -6338       -6338                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         decoy_first         calibrated   30       -6338       -6338                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         decoy_first         naive        30       -6338       -6338                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         decoy_first         noblock      30       -6338       -6338                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         decoy_first         oracle       30       -6338       -6338                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         keep                aware        30        -199       -1250         -1051 [-1303, -828]  3.73e-08  WORSE                +15      -1124
+fsr         keep                calibrated   30        -199        -187              +12 [-12, +37]         1  no sig. diff         +15        -18
+fsr         keep                naive        30        -199       -4488        -4289 [-4819, -3751]  3.91e-08  WORSE                +15      -4367
+fsr         keep                noblock      30        -199        -176               +23 [+1, +47]         1  no sig. diff         +15         +6
+fsr         keep                oracle       30        -199        -183              +16 [-48, +66]      0.14  no sig. diff         +15        -42
+fsr         punch               aware        30        -159        -159                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         punch               calibrated   30        -159        -159                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         punch               naive        30        -159        -159                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         punch               noblock      30        -159        -159                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         punch               oracle       30        -159        -159                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         restore_block_0.15  aware        30       -7054       -4442        +2613 [+1861, +3389]  5.17e-05  better             +3730      -2073
+fsr         restore_block_0.15  calibrated   30       -7054       -1862        +5192 [+4429, +5992]  3.91e-08  better             +3730       +596
+fsr         restore_block_0.15  naive        30       -7054       -6554          +500 [-362, +1404]         1  no sig. diff       +3730      -4208
+fsr         restore_block_0.15  noblock      30       -7054       -1822        +5232 [+4453, +6051]  3.91e-08  better             +3730       +722
+fsr         restore_block_0.15  oracle       30       -7054       -1298        +5756 [+5089, +6481]  3.91e-08  better             +3730      +1112
+fsr         restore_block_0.5   aware        30      -11514       -5215        +6298 [+5458, +7187]  3.73e-08  better             +6818      -1257
+fsr         restore_block_0.5   calibrated   30      -11514       -3277        +8237 [+7437, +9048]  3.91e-08  better             +6818       +739
+fsr         restore_block_0.5   naive        30      -11514       -6554        +4960 [+4194, +5739]  3.91e-08  better             +6818      -2608
+fsr         restore_block_0.5   noblock      30      -11514       -2612        +8902 [+8134, +9652]  3.91e-08  better             +6818      +1446
+fsr         restore_block_0.5   oracle       30      -11514       -2894        +8620 [+7729, +9536]  3.91e-08  better             +6818      +1097
+fsr         threshold_1         aware        30       -8291       -6554        +1737 [+1084, +2393]  0.000166  better             +1946       -208
+fsr         threshold_1         calibrated   30       -8291       -6554        +1737 [+1074, +2387]  0.000229  better             +1946       -208
+fsr         threshold_1         naive        30       -8291       -6554        +1737 [+1081, +2412]  0.000166  better             +1946       -208
+fsr         threshold_1         noblock      30       -8291       -6554        +1737 [+1088, +2387]   0.00027  better             +1946       -208
+fsr         threshold_1         oracle       30       -8291       -6554        +1737 [+1088, +2398]  0.000208  better             +1946       -208
+fsr         trigger_restore     aware        30       -1414       -3980        -2567 [-2936, -2199]  3.73e-08  WORSE                 +0      -2765
+fsr         trigger_restore     calibrated   30       -1414       -1647           -233 [-546, +110]     0.564  no sig. diff          +0       -327
+fsr         trigger_restore     naive        30       -1414       -6554        -5140 [-5745, -4579]  3.91e-08  WORSE                 +0      -5366
+fsr         trigger_restore     noblock      30       -1414       -1414                 +0 [+0, +0]         1  no sig. diff          +0         +0
+fsr         trigger_restore     oracle       30       -1414        -787           +627 [+341, +943]  0.000274  better                +0       +469
+multi       blocker             aware        55      -12186       -4373        +7813 [+7140, +8479]  2.66e-09  better             +8251       -438
+multi       blocker             calibrated   55      -12186       -4373        +7813 [+7145, +8495]  2.66e-09  better             +8251       -438
+multi       blocker             naive        55      -12186       -4373        +7813 [+7151, +8479]  2.66e-09  better             +8251       -438
+multi       blocker             noblock      55      -12186       -4373        +7813 [+7135, +8493]  2.66e-09  better             +8251       -438
+multi       blocker             oracle       55      -12186       -4373        +7813 [+7119, +8463]  2.66e-09  better             +8251       -438
+multi       decoy_first         aware        55       -4427       -4427                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       decoy_first         calibrated   55       -4427       -4427                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       decoy_first         naive        55       -4427       -4427                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       decoy_first         noblock      55       -4427       -4427                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       decoy_first         oracle       55       -4427       -4427                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       keep                aware        22        -120        -614           -493 [-708, -292]  0.000691  WORSE                 +0       -544
+multi       keep                calibrated   22        -120        -170               -49 [-96, -8]         1  no sig. diff          +0        -60
+multi       keep                naive        22        -120       -2743        -2623 [-3628, -1739]  6.01e-05  WORSE                 +0      -2677
+multi       keep                noblock      22        -120        -165               -45 [-98, -7]     0.355  no sig. diff          +0        -45
+multi       keep                oracle       22        -120        -198              -78 [-176, +1]         1  no sig. diff          +0       -115
+multi       punch               aware        55        -131        -131                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       punch               calibrated   55        -131        -131                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       punch               naive        55        -131        -131                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       punch               noblock      55        -131        -131                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       punch               oracle       55        -131        -131                 +0 [-3, +4]         1  no sig. diff          +0         -1
+multi       restore_block_0.15  aware        55       -6769       -2735        +4034 [+3491, +4575]  2.87e-09  better             +4169      -1092
+multi       restore_block_0.15  calibrated   55       -6769       -1450        +5319 [+4812, +5799]  2.66e-09  better             +4169       +280
+multi       restore_block_0.15  naive        55       -6769       -4373        +2396 [+1809, +3017]  2.05e-07  better             +4169      -2749
+multi       restore_block_0.15  noblock      55       -6769       -1452        +5316 [+4817, +5799]  2.66e-09  better             +4169       +363
+multi       restore_block_0.15  oracle       55       -6769       -1001        +5768 [+5254, +6272]  2.66e-09  better             +4169       +682
+multi       restore_block_0.5   aware        55       -9759       -3411        +6348 [+5610, +7079]  2.66e-09  better             +6862      -1208
+multi       restore_block_0.5   calibrated   55       -9759       -2087        +7672 [+6923, +8397]  2.66e-09  better             +6862       +170
+multi       restore_block_0.5   naive        55       -9759       -4373        +5386 [+4664, +6125]  2.66e-09  better             +6862      -2180
+multi       restore_block_0.5   noblock      55       -9759       -2068        +7691 [+6978, +8362]  2.66e-09  better             +6862       +234
+multi       restore_block_0.5   oracle       55       -9759       -1874        +7885 [+7190, +8555]  2.66e-09  better             +6862       +358
+multi       threshold_1         aware        55       -6120       -4373        +1748 [+1362, +2135]  5.67e-08  better             +1916       -168
+multi       threshold_1         calibrated   55       -6120       -4373        +1748 [+1369, +2123]  6.61e-08  better             +1916       -168
+multi       threshold_1         naive        55       -6120       -4373        +1748 [+1360, +2123]  6.14e-08  better             +1916       -168
+multi       threshold_1         noblock      55       -6120       -4373        +1748 [+1369, +2127]  6.61e-08  better             +1916       -168
+multi       threshold_1         oracle       55       -6120       -4373        +1748 [+1370, +2138]  7.08e-08  better             +1916       -168
+multi       trigger_restore     aware        55       -1139       -2490        -1351 [-1612, -1084]  8.14e-09  WORSE                 +0      -1561
+multi       trigger_restore     calibrated   55       -1139       -1487           -348 [-586, -120]     0.333  no sig. diff          +0       -459
+multi       trigger_restore     naive        55       -1139       -4373        -3234 [-3685, -2794]  3.39e-09  WORSE                 +0      -3466
+multi       trigger_restore     noblock      55       -1139       -1139                 +0 [+0, +0]         1  no sig. diff          +0         +0
+multi       trigger_restore     oracle       55       -1139        -775           +364 [+245, +491]  1.91e-05  better                +0       +198
+provocateur blocker             aware        30       -8109           0        +8109 [+7655, +8566]  3.73e-08  better             +8109         +0
+provocateur blocker             calibrated   30       -8109           0        +8109 [+7659, +8555]  3.91e-08  better             +8109         +0
+provocateur blocker             naive        30       -8109           0        +8109 [+7661, +8582]  3.91e-08  better             +8109         +0
+provocateur blocker             noblock      30       -8109           0        +8109 [+7654, +8573]  3.91e-08  better             +8109         +0
+provocateur blocker             oracle       30       -8109           0        +8109 [+7671, +8567]  3.91e-08  better             +8109         +0
+provocateur decoy_first         aware        30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur decoy_first         calibrated   30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur decoy_first         naive        30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur decoy_first         noblock      30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur decoy_first         oracle       30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur keep                aware        30        -129           0           +129 [+118, +145]   1.9e-05  better               +10         +0
+provocateur keep                calibrated   30        -129        -102              +27 [+16, +42]  2.53e-05  better               +10         +0
+provocateur keep                naive        30        -129           0           +129 [+118, +145]   1.9e-05  better               +10         +0
+provocateur keep                noblock      30        -129        -119               +10 [-1, +24]         1  no sig. diff         +10         +0
+provocateur keep                oracle       30        -129         -59              +70 [+59, +85]  2.22e-05  better               +10         +0
+provocateur punch               aware        30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur punch               calibrated   30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur punch               naive        30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur punch               noblock      30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur punch               oracle       30           0           0                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur restore_block_0.15  aware        30       -5159           0        +5159 [+4639, +5709]  3.73e-08  better             +3899         +0
+provocateur restore_block_0.15  calibrated   30       -5159        -225        +4934 [+4405, +5471]  3.91e-08  better             +3899         +0
+provocateur restore_block_0.15  naive        30       -5159           0        +5159 [+4638, +5692]  3.91e-08  better             +3899         +0
+provocateur restore_block_0.15  noblock      30       -5159        -608        +4550 [+4052, +5066]  3.91e-08  better             +3899         +0
+provocateur restore_block_0.15  oracle       30       -5159        -106        +5053 [+4531, +5599]  2.22e-05  better             +3899         +0
+provocateur restore_block_0.5   aware        30       -7713           0        +7713 [+7310, +8124]  3.73e-08  better             +6835         +0
+provocateur restore_block_0.5   calibrated   30       -7713        -189        +7524 [+7129, +7917]  3.91e-08  better             +6835         +0
+provocateur restore_block_0.5   naive        30       -7713           0        +7713 [+7310, +8114]  3.91e-08  better             +6835         +0
+provocateur restore_block_0.5   noblock      30       -7713        -384        +7329 [+6940, +7726]  3.91e-08  better             +6835         +0
+provocateur restore_block_0.5   oracle       30       -7713         -85        +7628 [+7233, +8037]  3.91e-08  better             +6835         +0
+provocateur threshold_1         aware        30       -1892           0        +1892 [+1630, +2168]  3.73e-08  better             +1892         +0
+provocateur threshold_1         calibrated   30       -1892           0        +1892 [+1625, +2171]  3.91e-08  better             +1892         +0
+provocateur threshold_1         naive        30       -1892           0        +1892 [+1630, +2170]  3.91e-08  better             +1892         +0
+provocateur threshold_1         noblock      30       -1892           0        +1892 [+1627, +2169]  3.91e-08  better             +1892         +0
+provocateur threshold_1         oracle       30       -1892           0        +1892 [+1624, +2176]  3.91e-08  better             +1892         +0
+provocateur trigger_restore     aware        30        -671           0           +671 [+637, +708]   1.9e-05  better                +0         +0
+provocateur trigger_restore     calibrated   30        -671        -240           +431 [+402, +460]  2.25e-05  better                +0         +0
+provocateur trigger_restore     naive        30        -671           0           +671 [+636, +708]   1.9e-05  better                +0         +0
+provocateur trigger_restore     noblock      30        -671        -671                 +0 [+0, +0]         1  no sig. diff          +0         +0
+provocateur trigger_restore     oracle       30        -671        -112           +560 [+526, +594]  2.22e-05  better                +0         +0

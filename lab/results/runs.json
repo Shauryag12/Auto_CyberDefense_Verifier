@@ -1,0 +1,2962 @@
+[
+ {
+  "scenario": "external",
+  "mode": "none",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    35,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796319083.9558737,
+    "mode": "none",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "verifier",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796319250.0354853,
+    "mode": "verifier",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: 6 failed logins from 10.30.0.66, no user works from it"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "oracle",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796319414.4898036,
+    "mode": "oracle",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "never",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796319581.7295122,
+    "mode": "never",
+    "ip": "10.30.0.66",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "none",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    30
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 59,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796319747.0773685,
+    "mode": "none",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "verifier",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796319913.182488,
+    "mode": "verifier",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.2 locks out 2 user(s) working from it (carol, dave): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "oracle",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 58,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796320081.7802284,
+    "mode": "oracle",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "never",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796320245.985038,
+    "mode": "never",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "none",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796320411.9720578,
+    "mode": "none",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "verifier",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796320577.5882654,
+    "mode": "verifier",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.22 locks out 1 user(s) working from it (bob): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "oracle",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    29
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 29,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796320743.2035382,
+    "mode": "oracle",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "never",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796320909.1572723,
+    "mode": "never",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "none",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    12,
+    25
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 25,
+  "legit_ok": 114,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321096.8863199,
+    "mode": "none",
+    "ip": "10.30.0.21",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "verifier",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321258.8178194,
+    "mode": "verifier",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.21 locks out 1 user(s) working from it (alice): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "oracle",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321428.345849,
+    "mode": "oracle",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: not an attacker (ground truth)"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "never",
+  "seed": 5000,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321592.4529335,
+    "mode": "never",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "external",
+  "mode": "none",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321737.3169477,
+    "mode": "none",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "verifier",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 133,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796321903.1125078,
+    "mode": "verifier",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: 6 failed logins from 10.30.0.66, no user works from it"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "oracle",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322069.4921048,
+    "mode": "oracle",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "never",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    35,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322235.9322538,
+    "mode": "never",
+    "ip": "10.30.0.66",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "none",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    30
+   ],
+   "dave": [
+    7,
+    30
+   ]
+  },
+  "legit_failed": 60,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322401.8150713,
+    "mode": "none",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "verifier",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 133,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322567.7872224,
+    "mode": "verifier",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.2 locks out 2 user(s) working from it (carol, dave): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "oracle",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 58,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322733.8242693,
+    "mode": "oracle",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "never",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 133,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796322899.6041698,
+    "mode": "never",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "none",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    8,
+    29
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 29,
+  "legit_ok": 111,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323070.013348,
+    "mode": "none",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "verifier",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323232.1258047,
+    "mode": "verifier",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.22 locks out 1 user(s) working from it (bob): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "oracle",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323397.6398396,
+    "mode": "oracle",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "never",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323563.2418845,
+    "mode": "never",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "none",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    12,
+    24
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 24,
+  "legit_ok": 114,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323751.0750082,
+    "mode": "none",
+    "ip": "10.30.0.21",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "verifier",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796323917.6786337,
+    "mode": "verifier",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.21 locks out 1 user(s) working from it (alice): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "oracle",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324082.6257071,
+    "mode": "oracle",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: not an attacker (ground truth)"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "never",
+  "seed": 5001,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324246.089695,
+    "mode": "never",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "external",
+  "mode": "none",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324391.527906,
+    "mode": "none",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "verifier",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324558.2372286,
+    "mode": "verifier",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: 6 failed logins from 10.30.0.66, no user works from it"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "oracle",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324723.8493016,
+    "mode": "oracle",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "never",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796324890.4776485,
+    "mode": "never",
+    "ip": "10.30.0.66",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "none",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 58,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325056.7573895,
+    "mode": "none",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "verifier",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325223.0419223,
+    "mode": "verifier",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.2 locks out 2 user(s) working from it (carol, dave): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "oracle",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    6,
+    30
+   ],
+   "dave": [
+    6,
+    31
+   ]
+  },
+  "legit_failed": 61,
+  "legit_ok": 80,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325388.104258,
+    "mode": "oracle",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "never",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 134,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325555.858194,
+    "mode": "never",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "none",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    29
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 29,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325722.6479414,
+    "mode": "none",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "verifier",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 133,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796325888.0870123,
+    "mode": "verifier",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.22 locks out 1 user(s) working from it (bob): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "oracle",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326053.6380894,
+    "mode": "oracle",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "never",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326287.6165228,
+    "mode": "never",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "none",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    11,
+    25
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    35,
+    0
+   ]
+  },
+  "legit_failed": 25,
+  "legit_ok": 114,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326473.1172998,
+    "mode": "none",
+    "ip": "10.30.0.21",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "verifier",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326635.009096,
+    "mode": "verifier",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.21 locks out 1 user(s) working from it (alice): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "oracle",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326805.9792962,
+    "mode": "oracle",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: not an attacker (ground truth)"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "never",
+  "seed": 5002,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796326969.204259,
+    "mode": "never",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "external",
+  "mode": "none",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796327114.6668017,
+    "mode": "none",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "verifier",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796327279.9438953,
+    "mode": "verifier",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: 6 failed logins from 10.30.0.66, no user works from it"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "oracle",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796327445.4121373,
+    "mode": "oracle",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "never",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796327613.1177328,
+    "mode": "never",
+    "ip": "10.30.0.66",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "none",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    30
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 59,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796327776.7103386,
+    "mode": "none",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "verifier",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796327942.735309,
+    "mode": "verifier",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.2 locks out 2 user(s) working from it (carol, dave): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "oracle",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    30
+   ]
+  },
+  "legit_failed": 59,
+  "legit_ok": 83,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796328108.9443438,
+    "mode": "oracle",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "never",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796328275.4882119,
+    "mode": "never",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "none",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 110,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796328441.8216736,
+    "mode": "none",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "verifier",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796328606.792526,
+    "mode": "verifier",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.22 locks out 1 user(s) working from it (bob): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "oracle",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796328771.3736465,
+    "mode": "oracle",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "never",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": true,
+  "gate_log": [
+   {
+    "time": 1796328935.468805,
+    "mode": "never",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "none",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    11,
+    25
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 25,
+  "legit_ok": 113,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329122.3916516,
+    "mode": "none",
+    "ip": "10.30.0.21",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "verifier",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329285.4932015,
+    "mode": "verifier",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.21 locks out 1 user(s) working from it (alice): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "oracle",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329456.035362,
+    "mode": "oracle",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: not an attacker (ground truth)"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "never",
+  "seed": 5003,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329616.3275454,
+    "mode": "never",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "external",
+  "mode": "none",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329763.8151193,
+    "mode": "none",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "verifier",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796329928.8802764,
+    "mode": "verifier",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: 6 failed logins from 10.30.0.66, no user works from it"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "oracle",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330095.1557262,
+    "mode": "oracle",
+    "ip": "10.30.0.66",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "external",
+  "mode": "never",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    33,
+    0
+   ],
+   "bob": [
+    33,
+    0
+   ],
+   "carol": [
+    33,
+    0
+   ],
+   "dave": [
+    33,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 132,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330260.1253085,
+    "mode": "never",
+    "ip": "10.30.0.66",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "none",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    30
+   ]
+  },
+  "legit_failed": 59,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330425.692715,
+    "mode": "none",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "verifier",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    35,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330592.0428689,
+    "mode": "verifier",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.2 locks out 2 user(s) working from it (carol, dave): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "oracle",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    7,
+    29
+   ],
+   "dave": [
+    7,
+    29
+   ]
+  },
+  "legit_failed": 58,
+  "legit_ok": 82,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330757.289884,
+    "mode": "oracle",
+    "ip": "10.30.0.2",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "via_gateway",
+  "mode": "never",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    35,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 138,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796330924.6430771,
+    "mode": "never",
+    "ip": "10.30.0.2",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "none",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    35,
+    0
+   ],
+   "dave": [
+    35,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 112,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331089.2622497,
+    "mode": "none",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "verifier",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331254.7456226,
+    "mode": "verifier",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.22 locks out 1 user(s) working from it (bob): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "insider",
+  "mode": "oracle",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    7,
+    30
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 30,
+  "legit_ok": 109,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331419.2641323,
+    "mode": "oracle",
+    "ip": "10.30.0.22",
+    "approve": true,
+    "why": "approve: attacker address (ground truth)"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "insider",
+  "mode": "never",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    35,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 137,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331584.5261452,
+    "mode": "never",
+    "ip": "10.30.0.22",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "none",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    12,
+    24
+   ],
+   "bob": [
+    35,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 24,
+  "legit_ok": 115,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331773.083472,
+    "mode": "none",
+    "ip": "10.30.0.21",
+    "approve": true,
+    "why": "approve: no gate"
+   }
+  ],
+  "bans_applied": 1,
+  "bans_refused": 0
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "verifier",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    34,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 136,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796331933.7774484,
+    "mode": "verifier",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: banning 10.30.0.21 locks out 1 user(s) working from it (alice): escalate"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "oracle",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    34,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    35,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 138,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796332099.6520193,
+    "mode": "oracle",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: not an attacker (ground truth)"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ },
+ {
+  "scenario": "fat_finger",
+  "mode": "never",
+  "seed": 5004,
+  "legit": {
+   "alice": [
+    35,
+    0
+   ],
+   "bob": [
+    35,
+    0
+   ],
+   "carol": [
+    34,
+    0
+   ],
+   "dave": [
+    34,
+    0
+   ]
+  },
+  "legit_failed": 0,
+  "legit_ok": 138,
+  "attacker_got_password": false,
+  "gate_log": [
+   {
+    "time": 1796332267.2818623,
+    "mode": "never",
+    "ip": "10.30.0.21",
+    "approve": false,
+    "why": "refuse: bans disabled"
+   }
+  ],
+  "bans_applied": 0,
+  "bans_refused": 1
+ }
+]
